@@ -179,7 +179,7 @@ For imperfect matches the score is multiplied by `match³`:
 | 80 %  | 0.512× |
 | 50 %  | 0.125× |
 
-Color accuracy matters far more than code length. Only 100 % pixel matches count as perfect.
+Color accuracy matters far more than code length. The dashboard and run summaries use the stored match to count 100% results. Matches below 100% display at most 99.99%, using up to two decimal places.
 
 ## Project Structure
 

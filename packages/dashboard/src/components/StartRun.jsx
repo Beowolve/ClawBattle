@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
+import { formatMatchPercent, isPerfectMatch } from '../../../core/match-format.js';
 import { useQueryClient } from '@tanstack/react-query';
 import { useConfig, useRunHistory, useRunQueue } from '../hooks/useData.js';
 import RunQueue from './RunQueue.jsx';
@@ -238,7 +239,7 @@ export default function StartRun({ onStatusChange }) {
           break;
 
         case 'attempt':
-          addLog(`[${event.targetId}] attempt ${event.attempt}: ${event.matchPercent.toFixed(1)}%${event.perfect ? ' ✓' : ''}`);
+          addLog(`[${event.targetId}] attempt ${event.attempt}: ${formatMatchPercent(event.matchPercent, 1)}${isPerfectMatch(event.matchPercent) ? ' ✓' : ''}`);
           break;
 
         case 'llm_request': {
@@ -261,7 +262,7 @@ export default function StartRun({ onStatusChange }) {
           break;
 
         case 'done':
-          addLog(`Done — avg: ${event.summary.avgScore.toFixed(1)}%  perfect rate: ${(event.summary.perfectRate * 100).toFixed(1)}%`);
+          addLog(`Done — avg: ${formatMatchPercent(event.summary.avgScore, 1)}  perfect rate: ${formatMatchPercent(event.summary.perfectRate * 100, 1)}`);
           {
             const remaining = removeStoredActiveRunId(runId);
             if (remaining.length > 0) {

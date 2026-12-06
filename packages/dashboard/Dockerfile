@@ -3,6 +3,7 @@ WORKDIR /app
 COPY packages/dashboard/package.json packages/dashboard/package-lock.json ./packages/dashboard/
 RUN npm ci --prefix packages/dashboard --ignore-scripts
 COPY packages/dashboard/ ./packages/dashboard/
+COPY packages/core/match-format.js ./packages/core/
 COPY prompts/ ./prompts/
 COPY baselines/human_stats.json ./baselines/
 COPY config/model-aliases.json ./config/

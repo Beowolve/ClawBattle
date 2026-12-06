@@ -165,19 +165,21 @@ test('processClaim: AbortError is re-thrown, no completeAttempt/failAttempt writ
   assert.equal(row.status, 'running'); // left as-is for caller to handle (pause etc.)
 });
 
-test('processClaim: onProgress emits attempt event on success', async () => {
+test('processClaim: progress reports a near-perfect match without a perfect flag', async () => {
   const db = openDb(':memory:');
   enqueueRun(db, baseOpts);
   const claim = claimNextPending(db);
   const events = [];
   await processClaim(baseArgs(db, claim, {
+    deps: { computeMatch: () => ({ match: 0.99993, matchPercent: 99.99, isProxyPerfect: true }) },
     onProgress: (e) => events.push(e),
   }));
   const attemptEvt = events.find(e => e.type === 'attempt');
   assert.ok(attemptEvt);
   assert.equal(attemptEvt.targetId, '1');
   assert.equal(attemptEvt.attempt, 1);
-  assert.equal(attemptEvt.matchPercent, 87.5);
+  assert.equal(attemptEvt.matchPercent, 99.99);
+  assert.equal(attemptEvt.perfect, false);
 });
 
 test('processClaim: onProgress emits llm_request with request metadata', async () => {

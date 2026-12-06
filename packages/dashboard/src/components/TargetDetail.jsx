@@ -1,4 +1,5 @@
 import { useMemo, useState, useEffect, useCallback } from 'react';
+import { formatMatchPercent, isPerfectMatch } from '../../../core/match-format.js';
 import { IS_PUBLIC } from '../hooks/useData.js';
 import ReasoningBadge, { reasoningFilterLabel } from './ReasoningBadge.jsx';
 
@@ -124,7 +125,7 @@ export default function TargetDetail({
             <div className="targetDetailSelected">
               <span className="targetDetailSelectedModel" title={selected.model}>{selected.model}</span>
               <span className="targetDetailSelectedMeta">
-                attempt {selected.attempt} · {selected.match?.toFixed(2)}% · score {selected.score?.toFixed(2)}
+                attempt {selected.attempt} · {selected.match != null ? formatMatchPercent(selected.match, 2) : '-'} · score {selected.score?.toFixed(2)}
               </span>
             </div>
           )}
@@ -188,8 +189,8 @@ export default function TargetDetail({
                     <td className="muted" style={{ fontSize: '0.82rem' }}>{r.prompt_version ?? '-'}</td>
                     <td className="muted" style={{ fontSize: '0.82rem' }}>{r.run_id?.slice(0, 8)}</td>
                     <td className="numeric muted">{r.attempt}</td>
-                    <td className={`numeric ${r.match >= 100 ? 'perfect' : ''}`}>
-                      {r.match != null ? r.match.toFixed(2) + '%' : '-'}
+                    <td className={`numeric ${isPerfectMatch(r.match) ? 'perfect' : ''}`}>
+                      {r.match != null ? formatMatchPercent(r.match, 2) : '-'}
                     </td>
                     <td className={`numeric ${r.score >= 990 ? 'perfect' : ''}`}>
                       {r.score != null ? r.score.toFixed(2) : '-'}

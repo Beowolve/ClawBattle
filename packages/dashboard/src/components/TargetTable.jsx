@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { formatMatchPercent, isPerfectMatch } from '../../../core/match-format.js';
 import ReasoningBadge from './ReasoningBadge.jsx';
 import humanStats from '../../../../baselines/human_stats.json';
 
@@ -107,8 +108,8 @@ export default function TargetTable({ targets, type, summaries, modelFilter, rea
               <td className={`numeric ${row.bestScore >= 990 ? 'perfect' : ''}`}>
                 {row.bestScore != null ? row.bestScore.toFixed(2) : '—'}
               </td>
-              <td className={`numeric ${row.bestMatch >= 100 ? 'perfect' : ''}`}>
-                {row.bestMatch != null ? row.bestMatch.toFixed(2) + '%' : '—'}
+              <td className={`numeric ${isPerfectMatch(row.bestMatch) ? 'perfect' : ''}`}>
+                {row.bestMatch != null ? formatMatchPercent(row.bestMatch, 2) : '—'}
               </td>
               <td className="numeric baselineText" title="Human #1 score for this target">
                 {row.humanRank1 != null ? row.humanRank1.toFixed(2) : '—'}

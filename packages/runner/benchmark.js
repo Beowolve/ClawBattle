@@ -11,7 +11,8 @@ import crypto from 'node:crypto';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 import { render, getChromeVersion } from '../core/renderer.js';
-import { computeMatch, computeScore, PROXY_PERFECT_MATCH_THRESHOLD } from '../core/scorer.js';
+import { computeMatch, computeScore } from '../core/scorer.js';
+import { formatMatchPercent, isPerfectMatch } from '../core/match-format.js';
 import { sanitizeCode } from '../core/utils/code.js';
 import {
   getBattleTargets, getDailyTargets,
@@ -202,8 +203,8 @@ export async function runBenchmark({
 
   const summary = buildSummaryFromDb(db, runId);
   console.log(`\nDone`);
-  console.log(`  Avg Best Score (per target): ${summary.avgScore.toFixed(1)}%`);
-  console.log(`  Perfect Rate: ${(summary.perfectRate * 100).toFixed(1)}%`);
+  console.log(`  Avg Best Match (per target): ${formatMatchPercent(summary.avgScore, 1)}`);
+  console.log(`  Perfect Rate: ${formatMatchPercent(summary.perfectRate * 100, 1)}`);
   console.log(`  Run ID:       ${runId}\n`);
 
   onProgress?.({ type: 'done', runId, summary });
@@ -244,7 +245,7 @@ function createProgressShim(defById, onProgress) {
       const s = ensureState(evt.targetId);
       s.scores.push(evt.matchPercent);
       s.allErrors = false;
-      console.log(`  [${evt.targetId}] Attempt ${evt.attempt}: ${evt.matchPercent.toFixed(1)}%${evt.perfect ? ' (perfect)' : ''}`);
+      console.log(`  [${evt.targetId}] Attempt ${evt.attempt}: ${formatMatchPercent(evt.matchPercent, 1)}${evt.perfect ? ' (perfect)' : ''}`);
       onProgress?.(evt);
       return;
     }
@@ -288,7 +289,7 @@ function buildSummaryFromDb(db, runId) {
   `).all(runId);
   if (rows.length === 0) return { avgScore: 0, perfectRate: 0, targetCount: 0 };
   const avgScore = rows.reduce((s, r) => s + r.best_match, 0) / rows.length;
-  const perfectRate = rows.filter(r => r.best_match >= PROXY_PERFECT_MATCH_THRESHOLD * 100).length / rows.length;
+  const perfectRate = rows.filter(r => isPerfectMatch(r.best_match)).length / rows.length;
   return { avgScore, perfectRate, targetCount: rows.length };
 }
 

@@ -3,6 +3,7 @@
 // controls land here in slices 3.3 / 3.4.
 
 import { useState } from 'react';
+import { formatMatchPercent, isPerfectMatch } from '../../../core/match-format.js';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRunQueue } from '../hooks/useData.js';
 import { ModelWithReasoning, modelReasoningTitle } from './ReasoningBadge.jsx';
@@ -69,8 +70,8 @@ function AttemptsTable({ attempts, onRetry, onDeleteAttempt, onViewRequest, busy
             </td>
             <td className="numeric muted compactCol">{a.attempt}</td>
             <td className="statusCol"><StatusBadge status={a.status} /></td>
-            <td className={`numeric compactCol ${a.match >= 100 ? 'perfect' : ''}`}>
-              {a.match != null ? a.match.toFixed(1) + '%' : '–'}
+            <td className={`numeric compactCol ${isPerfectMatch(a.match) ? 'perfect' : ''}`}>
+              {a.match != null ? formatMatchPercent(a.match, 1) : '–'}
             </td>
             <td className={`numeric compactCol ${a.score >= 990 ? 'perfect' : ''}`}>
               {a.score != null ? a.score.toFixed(2) : '–'}

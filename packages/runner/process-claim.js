@@ -3,6 +3,7 @@
 // are injected so the function is fully testable without hitting real network/Chromium.
 
 import { completeAttempt, failAttempt } from '../db/adapters/sqlite/queue.js';
+import { isPerfectMatch } from '../core/match-format.js';
 import { getPreviousAttempt } from '../db/adapters/sqlite/previous-attempt.js';
 import { buildBasePrompt, buildFollowupPrompt } from './prompt-utils.js';
 
@@ -206,7 +207,7 @@ export async function processClaim({
     targetId: claim.target_id,
     attempt: claim.attempt,
     matchPercent: matchInfo.matchPercent,
-    perfect: matchInfo.isProxyPerfect,
+    perfect: isPerfectMatch(matchInfo.matchPercent),
   });
 
   return {

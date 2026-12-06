@@ -1,6 +1,6 @@
 # Project Status
 
-Last updated: 2026-11-22
+Last updated: 2026-12-06
 
 ## What's Done
 
@@ -46,6 +46,7 @@ Last updated: 2026-11-22
 
 ### Dashboard
 - [x] Leaderboard — avg score, 100% rate, 100% count, avg cost, sortable; optional Human Scores rows compare against `baselines/human_stats.json`
+- [x] Match display — dashboard and run logs preserve the distinction between 100% and lower values, with perfect results counted from stored matches
 - [x] Run tab — live queue with per-attempt status badges (waiting/pending/running/paused/error/done); Resume, Cancel, Retry, Reset-errors, Delete-run, and per-attempt Delete buttons (with confirmation)
 - [x] Run Queue sorting — target numbers sorted numerically
 - [x] Run History — clickable list of completed runs only; click filters the attempt table

@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { formatMatchPercent, isPerfectMatch } from '../../../core/match-format.js';
 import { IS_PUBLIC } from '../hooks/useData.js';
 import DeleteLeaderboardRunsDialog from './DeleteLeaderboardRunsDialog.jsx';
 import ReasoningBadge, { modelReasoningTitle, reasoningFilterLabel } from './ReasoningBadge.jsx';
@@ -268,9 +269,11 @@ export default function Leaderboard({ rows, onModelSelect }) {
                 <td className={`numeric ${row.avgScore >= 990 ? 'perfect' : ''}`}>
                   {row.avgScore != null ? row.avgScore.toFixed(2) : '-'}
                 </td>
-                <td className="numeric">{row.avgMatch != null ? row.avgMatch.toFixed(2) + '%' : '-'}</td>
+                <td className={`numeric ${isPerfectMatch(row.avgMatch) ? 'perfect' : ''}`}>
+                  {row.avgMatch != null ? formatMatchPercent(row.avgMatch, 2) : '-'}
+                </td>
                 <td className={`numeric ${row.perfectCount > 0 ? 'perfect' : ''}`}>{row.perfectCount}</td>
-                <td className={`numeric ${row.perfectRate > 0 ? 'perfect' : ''}`}>{row.perfectRate != null ? (row.perfectRate * 100).toFixed(1) + '%' : '-'}</td>
+                <td className={`numeric ${row.perfectRate > 0 ? 'perfect' : ''}`}>{row.perfectRate != null ? formatMatchPercent(row.perfectRate * 100, 1) : '-'}</td>
                 <td className="numeric muted">{row.totalCost != null ? '$' + row.totalCost.toFixed(4) : '-'}</td>
                 <td className="numeric muted">{row.avgCost != null ? '$' + row.avgCost.toFixed(4) : '-'}</td>
                 <td className="numeric muted">{row.avgDuration != null ? (row.avgDuration / 1000).toFixed(1) + 's' : '-'}</td>

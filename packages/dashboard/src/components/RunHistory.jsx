@@ -2,6 +2,7 @@
 // Paused/running/error runs live in the Queue tab and never appear here.
 
 import { useState, useMemo, useEffect } from 'react';
+import { formatMatchPercent, isPerfectMatch } from '../../../core/match-format.js';
 import { useResultsPage, useResultsCount, useRunHistory } from '../hooks/useData.js';
 import ReasoningBadge, { modelReasoningTitle } from './ReasoningBadge.jsx';
 
@@ -122,8 +123,8 @@ export default function RunHistory() {
                     </span>
                   </td>
                   <td className="numeric muted">{r.attempt}</td>
-                  <td className={`numeric ${r.match >= 100 ? 'perfect' : ''}`}>
-                    {r.match != null ? r.match.toFixed(2) + '%' : '-'}
+                  <td className={`numeric ${isPerfectMatch(r.match) ? 'perfect' : ''}`}>
+                    {r.match != null ? formatMatchPercent(r.match, 2) : '-'}
                   </td>
                   <td className={`numeric ${r.score >= 990 ? 'perfect' : ''}`}>
                     {r.score != null ? r.score.toFixed(2) : '-'}
