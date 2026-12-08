@@ -85,6 +85,7 @@ Last updated: 2026-12-12
 - [x] Public dashboard mode — `VITE_PUBLIC_MODE=true` builds a read-only variant (Leaderboard/Targets/Insights only, no delete buttons, data fetched from Supabase via anon key)
 - [x] GitHub Actions CI checks the seven-day minimum age of locked npm versions and runs `npm test` on pushes and pull requests. Release publishing and public dashboard deployment require passing tests.
 - [x] Dependabot checks npm, GitHub Actions, and Docker weekly with a seven-day cooldown for version updates. Docker builds use pinned bases, lockfiles, and a dated Debian package snapshot.
+- [x] npm projects set a seven-day minimum release age when resolving dependencies locally with npm 11.10 or newer.
 
 ### Baselines
 - [x] `baselines/human.json` — top1 scores for battle targets 1–12

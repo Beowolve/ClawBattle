@@ -30,7 +30,7 @@ Target detail URLs can also be opened directly.
 
 Dependabot checks npm, GitHub Actions, and Docker weekly and waits seven days before proposing version updates. GitHub security updates may arrive sooner. The test workflow checks every locked npm version against its publication timestamp before installing it, including indirect and platform-specific dependencies. Require the `test` check in branch protection to enforce this on merges.
 
-When updating an npm lockfile locally, use `npm install --min-release-age=7 --package-lock-only --ignore-scripts` with npm 11.10 or newer. For existing lockfiles, run `node scripts/check-npm-release-age.js` from the repository root before installing. API, runner, and dashboard images install with `npm ci`. The API and runner both use the dependencies in `packages/core`.
+Use npm 11.10 or newer for dependency updates. From `packages/api`, `packages/core`, or `packages/dashboard`, run `npm install --package-lock-only --ignore-scripts`. Each package's `.npmrc` sets a seven-day minimum release age for dependency resolution. For existing lockfiles, run `node scripts/check-npm-release-age.js` from the repository root before installing. API, runner, and dashboard images install with `npm ci`. The API and runner both use the dependencies in `packages/core`.
 
 Check publication dates when updating pinned Action commits, container digests, and the [Debian package snapshot](docker/debian-snapshot.sources). Review that snapshot regularly for Chromium and Debian security fixes. Keep pixelmatch on v7 until the scoring threshold and comparability with historical benchmarks have been evaluated against v8.
 
