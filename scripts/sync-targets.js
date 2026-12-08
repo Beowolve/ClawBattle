@@ -58,7 +58,7 @@ function localImagePath(type, idOrKey, imageUrl) {
 async function downloadImage(imageUrl, destPath) {
   mkdirSync(dirname(destPath), { recursive: true });
   const res = await fetch(imageUrl);
-  if (!res.ok) throw new Error(`Failed to download ${url}: HTTP ${res.status}`);
+  if (!res.ok) throw new Error(`Failed to download ${imageUrl}: HTTP ${res.status}`);
   writeFileSync(destPath, Buffer.from(await res.arrayBuffer()));
 }
 

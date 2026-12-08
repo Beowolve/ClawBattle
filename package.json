@@ -11,6 +11,13 @@
     "download": "node --env-file=.env scripts/download-results.js",
     "audit-reasoning": "node scripts/audit-reasoning-runs.js",
     "export-human-stats": "node --env-file=.env scripts/export-human-stats.js",
-    "test": "node --test packages/**/*.test.js"
+    "test": "node --test packages/**/*.test.js",
+    "lint": "eslint . --max-warnings=0"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.16.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.14.0"
   }
 }

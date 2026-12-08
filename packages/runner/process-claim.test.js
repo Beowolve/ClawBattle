@@ -405,7 +405,7 @@ test('processClaim: previous render failure falls back to base prompt (no follow
   const c2 = claimNextPending(db);
   let capturedPrompt, capturedImages;
   let firstRender = true;
-  const render = async (code) => {
+  const render = async () => {
     if (firstRender) { firstRender = false; throw new Error('render blew up'); }
     return Buffer.from('ok');
   };

@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { formatMatchPercent, isPerfectMatch } from '../../../core/match-format.js';
 import { useQueryClient } from '@tanstack/react-query';
 import { useConfig, useRunHistory, useRunQueue } from '../hooks/useData.js';
@@ -108,15 +108,15 @@ export default function StartRun({ onStatusChange }) {
 
   const logRef = useRef(null);
 
-  function updateStatus(s) {
+  const updateStatus = useCallback((s) => {
     setStatus(s);
     onStatusChange?.(s);
-  }
+  }, [onStatusChange]);
 
-  // Set default promptVersion from server config once loaded
+  const defaultPromptVersion = config?.promptVersion;
   useEffect(() => {
-    if (config?.promptVersion && !promptVersion) setPromptVersion(config.promptVersion);
-  }, [config]);
+    if (defaultPromptVersion) setPromptVersion(current => current || defaultPromptVersion);
+  }, [defaultPromptVersion]);
 
   const knownModelsForProvider = useMemo(() => {
     const seen = new Set();
@@ -166,7 +166,7 @@ export default function StartRun({ onStatusChange }) {
         }
       })
       .catch(() => writeStoredActiveRunIds([]));
-  }, []);
+  }, [updateStatus]);
 
   async function startRun() {
     if (isStarting) return;
@@ -321,7 +321,7 @@ export default function StartRun({ onStatusChange }) {
     function addLog(line) {
       setLogLines(prev => [...prev.slice(-200), line]);
     }
-  }, [runId, queryClient]);
+  }, [runId, queryClient, updateStatus]);
 
   // Auto-scroll log to bottom
   useEffect(() => {

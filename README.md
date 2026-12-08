@@ -30,7 +30,7 @@ Target detail URLs can also be opened directly.
 
 Dependabot checks npm, GitHub Actions, and Docker weekly and waits seven days before proposing version updates. GitHub security updates may arrive sooner. The test workflow checks every locked npm version against its publication timestamp before installing it, including indirect and platform-specific dependencies. Require the `test` check in branch protection to enforce this on merges.
 
-Use npm 11.10 or newer for dependency updates. From `packages/api`, `packages/core`, or `packages/dashboard`, run `npm install --package-lock-only --ignore-scripts`. Each package's `.npmrc` sets a seven-day minimum release age for dependency resolution. For existing lockfiles, run `node scripts/check-npm-release-age.js` from the repository root before installing. API, runner, and dashboard images install with `npm ci`. The API and runner both use the dependencies in `packages/core`.
+Use npm 11.10 or newer for dependency updates. Run `npm install --package-lock-only --ignore-scripts` in the directory that owns the lockfile. The root and each package with a lockfile set a seven-day minimum release age in `.npmrc`. For existing lockfiles, run `node scripts/check-npm-release-age.js` from the repository root before installing. API, runner, and dashboard images install with `npm ci`. The API and runner both use the dependencies in `packages/core`.
 
 Check publication dates when updating pinned Action commits, container digests, and the [Debian package snapshot](docker/debian-snapshot.sources). Review that snapshot regularly for Chromium and Debian security fixes. Keep pixelmatch on v7 until the scoring threshold and comparability with historical benchmarks have been evaluated against v8.
 
@@ -253,7 +253,7 @@ Configure `SUPABASE_RESULTS_URL` and `SUPABASE_RESULTS_KEY` in `.env`. Run `pack
 
 ## Public Dashboard
 
-A read-only public variant (Leaderboard, Targets, Insights, About) is automatically built and deployed to **GitHub Pages** after pushes to `main`. Version tags (`v*.*.*`) publish GitHub releases. Both paths are gated by the `npm test` GitHub Actions job, so failed tests block releases and deployments. The initial public view loads leaderboard aggregates only; Targets and Insights fetch their own compact Supabase views when opened, and raw solution rows are fetched only for the selected target detail.
+A read-only public variant (Leaderboard, Targets, Insights, About) is automatically built and deployed to **GitHub Pages** after pushes to `main`. Version tags (`v*.*.*`) publish GitHub releases. Both paths require the CI test job to pass, including the dependency-age check, linting, tests, and dashboard build. The initial public view loads leaderboard aggregates only; Targets and Insights fetch their own compact Supabase views when opened, and raw solution rows are fetched only for the selected target detail.
 
 To publish a version release, push a tag:
 
@@ -324,6 +324,16 @@ store the explicit `default` value when no reasoning parameter is sent, so
 leaderboard groups do not depend on ambiguous `NULL` defaults. Run
 `npm run audit-reasoning` to inspect legacy or invalid reasoning groups; add
 `-- --apply` to apply the script's safe corrections.
+
+## Linting
+
+Run the following commands from the repository root to check JavaScript and JSX, including React Hook dependencies. CI runs the same lint command on pushes and pull requests.
+
+```bash
+node scripts/check-npm-release-age.js
+npm ci --ignore-scripts
+npm run lint
+```
 
 ## Running Tests
 

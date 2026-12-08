@@ -17,7 +17,7 @@ function parseConfigFile(configPath) {
     raw = fs.readFileSync(configPath, 'utf8');
   } catch (error) {
     if (error?.code === 'ENOENT') return null;
-    throw new Error(`OpenRouter provider config unreadable at "${configPath}": ${error.message}`);
+    throw new Error(`OpenRouter provider config unreadable at "${configPath}": ${error.message}`, { cause: error });
   }
 
   if (!raw.trim()) return {};
@@ -25,7 +25,7 @@ function parseConfigFile(configPath) {
   try {
     return JSON.parse(raw);
   } catch (error) {
-    throw new Error(`OpenRouter provider config invalid JSON at "${configPath}": ${error.message}`);
+    throw new Error(`OpenRouter provider config invalid JSON at "${configPath}": ${error.message}`, { cause: error });
   }
 }
 

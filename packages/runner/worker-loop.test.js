@@ -91,7 +91,7 @@ test('workerLoop: exits when signal is aborted, paused rows may remain', async (
   enqueueRun(db, baseOpts);
   const controller = new AbortController();
   const adapter = {
-    generate: async ({ signal }) => {
+    generate: async () => {
       // Abort mid-flight
       controller.abort();
       throw new DOMException('cancel', 'AbortError');

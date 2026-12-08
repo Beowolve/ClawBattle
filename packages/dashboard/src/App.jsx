@@ -18,6 +18,8 @@ import Insights from './components/Insights.jsx';
 import Sync from './components/Sync.jsx';
 import About from './components/About.jsx';
 
+const EMPTY_TARGETS = [];
+
 const TABS = [
   { id: 'leaderboard', label: 'Leaderboard' },
   { id: 'targets', label: 'Targets' },
@@ -105,9 +107,9 @@ export default function App() {
   const battleQ = useBattleTargets({ enabled: tab === 'targets' && targetType === 'battle' });
   const dailyQ = useDailyTargets({ enabled: tab === 'targets' && targetType === 'daily' });
 
-  const targetSummaries = targetSummaryQ.data ?? [];
-  const battleTargets = battleQ.data ?? [];
-  const dailyTargets = dailyQ.data ?? [];
+  const targetSummaries = targetSummaryQ.data ?? EMPTY_TARGETS;
+  const battleTargets = battleQ.data ?? EMPTY_TARGETS;
+  const dailyTargets = dailyQ.data ?? EMPTY_TARGETS;
 
   // Prompt versions come from the leaderboard response (always available)
   const promptVersions = leaderboardQ.data?.promptVersions ?? [];

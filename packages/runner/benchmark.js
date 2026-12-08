@@ -34,7 +34,6 @@ export async function runBenchmark({
   targetId, targetFrom, targetTo,
   attempts = 3,
   concurrency = 1,
-  retries = 0, // kept for signature compatibility; retries now happen per-attempt via UI
   resumeRunId,
   fillMode = false,
   promptVersion,

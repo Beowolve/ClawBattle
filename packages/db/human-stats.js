@@ -147,7 +147,11 @@ export async function fetchSupabaseRows({
     if (!res.ok) {
       const responseBody = await res.text();
       let parsedBody = null;
-      try { parsedBody = JSON.parse(responseBody); } catch {}
+      try {
+        parsedBody = JSON.parse(responseBody);
+      } catch {
+        // Supabase can return a plain-text error body.
+      }
       const err = new Error(`Supabase fetch (${source}) failed at offset ${offset}: HTTP ${res.status} – ${responseBody}`);
       err.status = res.status;
       err.source = source;

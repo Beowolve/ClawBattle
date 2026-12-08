@@ -121,7 +121,7 @@ export async function generate({
     });
   } catch (error) {
     if (error?.name === 'AbortError') throw error;
-    throw new Error(formatFetchError(error, endpoint));
+    throw new Error(formatFetchError(error, endpoint), { cause: error });
   }
 
   const data = await response.json();

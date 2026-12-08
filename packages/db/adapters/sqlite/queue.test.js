@@ -790,20 +790,6 @@ test('requeueStaleRunningAttempts: returns 0 when no running rows', () => {
 
 // ─── getRunQueue / getRunHistory ──────────────────────────────────────────────
 
-function completeAllOfRun(db, runId) {
-  while (true) {
-    const c = claimNextPending(db);
-    if (!c || c.run_id !== runId) {
-      if (c) {
-        // Put back — it's for a different run
-        db.prepare("UPDATE runs SET status='pending', claim_token=NULL, claimed_at=NULL WHERE id=?").run(c.id);
-      }
-      break;
-    }
-    completeAttempt(db, c.id, c.claim_token, sampleResult);
-  }
-}
-
 test('getRunQueue: returns only non-done runs', () => {
   const db = openDb(':memory:');
   enqueueRun(db, { ...baseOpts, runId: 'r-queued' });

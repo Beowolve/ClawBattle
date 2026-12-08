@@ -83,7 +83,8 @@ Last updated: 2026-12-12
 - [x] Persistent DB-backed attempt queue — one row per `(run_id, target_id, attempt)` with status `waiting | pending | running | done | error | paused`; survives process restarts, `runs_summary` view aggregates per-run status
 - [x] localStorage persistence for active run IDs + mount reconnect via `GET /api/runs/active`
 - [x] Public dashboard mode — `VITE_PUBLIC_MODE=true` builds a read-only variant (Leaderboard/Targets/Insights only, no delete buttons, data fetched from Supabase via anon key)
-- [x] GitHub Actions CI checks the seven-day minimum age of locked npm versions and runs `npm test` on pushes and pull requests. Release publishing and public dashboard deployment require passing tests.
+- [x] GitHub Actions CI checks the seven-day minimum age of locked npm versions, lints the code, runs tests, and builds the dashboard on pushes and pull requests. Releases and public dashboard deployments require passing CI.
+- [x] `npm run lint` checks JavaScript, JSX, and React Hook dependencies with ESLint.
 - [x] Dependabot checks npm, GitHub Actions, and Docker weekly with a seven-day cooldown for version updates. Docker builds use pinned bases, lockfiles, and a dated Debian package snapshot.
 - [x] npm projects set a seven-day minimum release age when resolving dependencies locally with npm 11.10 or newer.
 
@@ -95,7 +96,7 @@ Last updated: 2026-12-12
 ## Backlog / TODOs
 
 - [ ] Daily targets — code paths exist but untested end-to-end.
-- [ ] Linting - no ESLint or formatter check yet.
+- [ ] Formatter check for consistent source formatting.
 
 ## Architecture Notes
 
