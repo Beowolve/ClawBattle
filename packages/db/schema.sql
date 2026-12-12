@@ -161,9 +161,9 @@ select
   avg(b.score)                                                       as avg_score,
   avg(b.match)                                                       as avg_match,
   avg(b.duration_ms)                                                 as avg_duration_ms,
-  count(*) filter (where b.match >= 100)                             as perfect_count,
+  count(*) filter (where b.match = 100)                              as perfect_count,
   case when count(*) > 0
-    then count(*) filter (where b.match >= 100)::real / count(*)
+    then count(*) filter (where b.match = 100)::real / count(*)
     else null end                                                    as perfect_rate,
   c.total_cost,
   case when c.attempt_count > 0
@@ -210,9 +210,9 @@ select
   avg(b.score)                                                       as avg_score,
   avg(b.match)                                                       as avg_match,
   avg(b.duration_ms)                                                 as avg_duration_ms,
-  count(*) filter (where b.match >= 100)                             as perfect_count,
+  count(*) filter (where b.match = 100)                              as perfect_count,
   case when count(*) > 0
-    then count(*) filter (where b.match >= 100)::real / count(*)
+    then count(*) filter (where b.match = 100)::real / count(*)
     else null end                                                    as perfect_rate,
   c.total_cost,
   case when c.attempt_count > 0
@@ -300,7 +300,7 @@ select
   model_key as model,
   prompt_version,
   case
-    when match >= 100 then '100'
+    when match = 100 then '100'
     when match >=  90 then '90–99'
     when match >=  80 then '80–89'
     when match >=  70 then '70–79'

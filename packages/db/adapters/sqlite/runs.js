@@ -277,7 +277,7 @@ function mapDifficulty(rows) {
         key: `${type}__${r.target_id}`,
         label: `#${rawId}`,
         name: r.name,
-        avgMatch: +Number(r.avg_match).toFixed(1),
+        avgMatch: Number(r.avg_match),
         targetType: type,
         rawId,
         imgUrl: `/api/targets/${type}/${rawId}/image`,
@@ -292,7 +292,7 @@ function mapConsistency(rows) {
       model: r.model,
       reasoningEffort: r.reasoning_effort ?? null,
       label: modelConfigLabel(r.model, r.reasoning_effort),
-      avgMatch: +Number(r.avg_match).toFixed(1),
+      avgMatch: Number(r.avg_match),
       stdDev: +Number(r.std_dev).toFixed(1),
       n: Number(r.n),
     }))

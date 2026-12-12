@@ -46,7 +46,7 @@ export async function workerLoop({
   runId = null,
   resolveTarget, resolveAdapter, resolvePromptTemplate,
   followupAppendix, chromeVersion,
-  render, computeMatch, computeScore, sanitizeCode,
+  render, scoreAttempt, sanitizeCode,
   width, height,
   onProgress,
 }) {
@@ -63,7 +63,7 @@ export async function workerLoop({
     try {
       await processClaim({
         db, claim,
-        adapter, render, computeMatch, computeScore, sanitizeCode,
+        adapter, render, scoreAttempt, sanitizeCode,
         model: claim.model,
         reasoningEffort: claim.reasoning_effort,
         promptTemplate, followupAppendix,

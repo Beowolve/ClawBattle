@@ -26,8 +26,7 @@ function makeDeps(overrides = {}) {
       generate: async () => ({ code: '<div>hi</div>', tokensUsed: 42, cost: 0.001 }),
     },
     render: async () => Buffer.from('rendered-png'),
-    computeMatch: () => ({ match: 0.875, matchPercent: 87.5, isProxyPerfect: false }),
-    computeScore: () => 700,
+    scoreAttempt: () => ({ matchPercent: 87.5, score: 500, perfect: false }),
     sanitizeCode: (x) => x,
     ...overrides,
   };
@@ -70,7 +69,7 @@ test('processClaim: attempt 1 — adapter prompt uses base template, result is s
   const row = db.prepare('SELECT * FROM runs WHERE id = ?').get(claim.id);
   assert.equal(row.status, 'done');
   assert.equal(row.match, 87.5);
-  assert.equal(row.score, 700);
+  assert.equal(row.score, 500);
   assert.equal(row.code, '<div>hi</div>');
   assert.equal(row.code_length, '<div>hi</div>'.length);
   assert.equal(row.tokens_used, 42);
@@ -100,7 +99,9 @@ test('processClaim: attempt 2 — previous code is re-rendered and injected into
   const adapter1 = {
     generate: async () => ({ code: '<p>first</p>', tokensUsed: 10, cost: 0.0001 }),
   };
-  await processClaim(baseArgs(db, c1, { deps: { adapter: adapter1 } }));
+  await processClaim(baseArgs(db, c1, {
+    deps: { adapter: adapter1, scoreAttempt: () => ({ matchPercent: 99.9992, score: 599.99, perfect: false }) },
+  }));
 
   // Claim attempt 2
   const c2 = claimNextPending(db);
@@ -122,9 +123,9 @@ test('processClaim: attempt 2 — previous code is re-rendered and injected into
   await processClaim(baseArgs(db, c2, { deps: { adapter: adapter2, render } }));
 
   assert.ok(capturedPrompt.includes('FOLLOWUP PREV=<p>first</p>'));
-  // Score and match from attempt 1 (computeMatch → 87.5, computeScore → 700)
-  assert.ok(capturedPrompt.includes('MATCH=87.50%'), `expected MATCH=87.50% in prompt, got: ${capturedPrompt}`);
-  assert.ok(capturedPrompt.includes('SCORE=700.00'), `expected SCORE=700.00 in prompt, got: ${capturedPrompt}`);
+  // Score and match from attempt 1.
+  assert.ok(capturedPrompt.includes('MATCH=99.99%'), `expected MATCH=99.99% in prompt, got: ${capturedPrompt}`);
+  assert.ok(capturedPrompt.includes('SCORE=599.99'), `expected SCORE=599.99 in prompt, got: ${capturedPrompt}`);
   assert.equal(capturedImages.length, 2);
   // render called once for previous code + once for current result
   assert.equal(renderCalls, 2);
@@ -171,14 +172,15 @@ test('processClaim: progress reports a near-perfect match without a perfect flag
   const claim = claimNextPending(db);
   const events = [];
   await processClaim(baseArgs(db, claim, {
-    deps: { computeMatch: () => ({ match: 0.99993, matchPercent: 99.99, isProxyPerfect: true }) },
+    deps: { scoreAttempt: () => ({ matchPercent: 99.9992, score: 599.99, perfect: false }) },
     onProgress: (e) => events.push(e),
   }));
   const attemptEvt = events.find(e => e.type === 'attempt');
   assert.ok(attemptEvt);
   assert.equal(attemptEvt.targetId, '1');
   assert.equal(attemptEvt.attempt, 1);
-  assert.equal(attemptEvt.matchPercent, 99.99);
+  assert.equal(attemptEvt.matchPercent, 99.9992);
+  assert.equal(attemptEvt.score, 599.99);
   assert.equal(attemptEvt.perfect, false);
 });
 

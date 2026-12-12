@@ -11,7 +11,7 @@ import crypto from 'node:crypto';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 import { render, getChromeVersion } from '../core/renderer.js';
-import { computeMatch, computeScore } from '../core/scorer.js';
+import { scoreAttempt } from '../core/scorer.js';
 import { formatMatchPercent, isPerfectMatch } from '../core/match-format.js';
 import { sanitizeCode } from '../core/utils/code.js';
 import {
@@ -122,7 +122,7 @@ export async function runBenchmark({
   }
 
   if (enqueueDefs.length === 0) {
-    const summary = { avgScore: 0, perfectRate: 0, targetCount: 0 };
+    const summary = { avgMatch: 0, avgScore: 0, perfectRate: 0, targetCount: 0 };
     onProgress?.({ type: 'done', runId, summary });
     return { runId, summary };
   }
@@ -190,7 +190,7 @@ export async function runBenchmark({
       runId,
       resolveTarget, resolveAdapter, resolvePromptTemplate,
       followupAppendix, chromeVersion,
-      render, computeMatch, computeScore, sanitizeCode,
+      render, scoreAttempt, sanitizeCode,
       width: TARGET_WIDTH, height: TARGET_HEIGHT,
       onProgress: progressShim,
     }),
@@ -202,7 +202,7 @@ export async function runBenchmark({
 
   const summary = buildSummaryFromDb(db, runId);
   console.log(`\nDone`);
-  console.log(`  Avg Best Match (per target): ${formatMatchPercent(summary.avgScore, 1)}`);
+  console.log(`  Avg Best Match (per target): ${formatMatchPercent(summary.avgMatch, 1)}`);
   console.log(`  Perfect Rate: ${formatMatchPercent(summary.perfectRate * 100, 1)}`);
   console.log(`  Run ID:       ${runId}\n`);
 
@@ -221,7 +221,7 @@ function createProgressShim(defById, onProgress) {
       const def = defById.get(String(targetId))
         ?? defById.get(String(Math.round(Number(targetId))))
         ?? { id: targetId, name: String(targetId) };
-      targetState.set(key, { def, scores: [], allErrors: true, emittedDone: false });
+      targetState.set(key, { def, bestMatch: 0, bestScore: 0, allErrors: true, emittedDone: false });
     }
     return targetState.get(key);
   }
@@ -242,7 +242,8 @@ function createProgressShim(defById, onProgress) {
     }
     if (evt.type === 'attempt') {
       const s = ensureState(evt.targetId);
-      s.scores.push(evt.matchPercent);
+      s.bestMatch = Math.max(s.bestMatch, evt.matchPercent);
+      s.bestScore = Math.max(s.bestScore, evt.score);
       s.allErrors = false;
       console.log(`  [${evt.targetId}] Attempt ${evt.attempt}: ${formatMatchPercent(evt.matchPercent, 1)}${evt.perfect ? ' (perfect)' : ''}`);
       onProgress?.(evt);
@@ -267,10 +268,9 @@ function createProgressShim(defById, onProgress) {
       const s = ensureState(evt.targetId);
       if (!s.emittedDone) {
         s.emittedDone = true;
-        const bestMatch = s.scores.length ? Math.max(...s.scores) : 0;
         onProgress?.({
           type: 'target_done', targetId: s.def.id, targetName: s.def.name,
-          bestMatch, bestScore: bestMatch, allErrors: s.allErrors, skipped: false,
+          bestMatch: s.bestMatch, bestScore: s.bestScore, allErrors: s.allErrors, skipped: false,
         });
       }
       return;
@@ -281,15 +281,17 @@ function createProgressShim(defById, onProgress) {
 
 function buildSummaryFromDb(db, runId) {
   const rows = db.prepare(`
-    SELECT target_id, MAX(match) AS best_match
+    SELECT MAX(match) AS best_match, MAX(score) AS best_score
     FROM runs
     WHERE run_id = ? AND status = 'done' AND match IS NOT NULL
-    GROUP BY target_id
+    GROUP BY target_type, target_id
   `).all(runId);
-  if (rows.length === 0) return { avgScore: 0, perfectRate: 0, targetCount: 0 };
-  const avgScore = rows.reduce((s, r) => s + r.best_match, 0) / rows.length;
+  if (rows.length === 0) return { avgMatch: 0, avgScore: 0, perfectRate: 0, targetCount: 0 };
+  const avgMatch = rows.reduce((s, r) => s + r.best_match, 0) / rows.length;
+  const scored = rows.filter(r => r.best_score != null);
+  const avgScore = scored.length ? scored.reduce((s, r) => s + r.best_score, 0) / scored.length : 0;
   const perfectRate = rows.filter(r => isPerfectMatch(r.best_match)).length / rows.length;
-  return { avgScore, perfectRate, targetCount: rows.length };
+  return { avgMatch, avgScore, perfectRate, targetCount: rows.length };
 }
 
 function loadDefinitions(targetType, targetId, targetFrom, targetTo) {
@@ -326,7 +328,7 @@ export async function resumeWorkers({
   `).all(runId);
   const range = db.prepare(`
     SELECT MIN(CAST(target_id AS REAL)) AS lo, MAX(CAST(target_id AS REAL)) AS hi,
-           COUNT(DISTINCT target_id) AS n
+           COUNT(DISTINCT target_id) AS n, MIN(target_type) AS type
     FROM runs WHERE run_id = ?
   `).get(runId);
   const statusSummary = counts.map(c => `${c.status}:${c.n}`).join(' ') || '(empty)';
@@ -335,11 +337,13 @@ export async function resumeWorkers({
   console.log(`  Model:       ${model}${normalizedReasoningEffort ? ` [${normalizedReasoningEffort}]` : ''}`);
   console.log(`  Provider:    ${provider}`);
   console.log(`  Prompt:      ${promptVersion}`);
-  console.log(`  Targets:     ${range?.n ?? 0} (id ${range?.lo ?? '?'}–${range?.hi ?? '?'})`);
+  const targetType = range?.type ?? 'battle';
+  const idRange = targetType === 'battle' && range?.n ? ` (id ${range.lo}–${range.hi})` : '';
+  console.log(`  Targets:     ${range?.n ?? 0} ${targetType}${idRange}`);
   console.log(`  Concurrency: ${concurrency}`);
   console.log(`  Status:      ${statusSummary}\n`);
 
-  const allDefs = getBattleTargets().map(t => ({ id: t.id, name: t.name, colors: t.colors }));
+  const allDefs = loadDefinitions(targetType);
   const defById = new Map(allDefs.map(d => [String(d.id), d]));
   const bufferByKey = new Map();
 
@@ -366,7 +370,7 @@ export async function resumeWorkers({
       resolveAdapter: () => adapterModule,
       resolvePromptTemplate: () => promptTemplate,
       followupAppendix, chromeVersion,
-      render, computeMatch, computeScore, sanitizeCode,
+      render, scoreAttempt, sanitizeCode,
       width: TARGET_WIDTH, height: TARGET_HEIGHT,
       onProgress: progressShim,
     }),

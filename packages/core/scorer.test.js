@@ -1,54 +1,62 @@
-import test from 'node:test';
 import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import { PNG } from 'pngjs';
-import { computeMatch, computeScore } from './scorer.js';
+import { scoreAttempt } from './scorer.js';
+import { formatMatchPercent } from './match-format.js';
 
-const W = 400;
-const H = 300;
+const width = 400;
+const height = 300;
+const codeLength = 100;
 
-function png(fill) {
-  const img = new PNG({ width: W, height: H });
-  for (let i = 0; i < W * H; i++) fill(img.data, i * 4, i % W, Math.floor(i / W));
-  return PNG.sync.write(img);
+function renderWithDifferences(diffPixels) {
+  const image = new PNG({ width, height });
+  image.data.fill(255);
+  for (let pixel = 0; pixel < diffPixels; pixel++) {
+    image.data.fill(0, pixel * 4, pixel * 4 + 3);
+  }
+  return PNG.sync.write(image);
 }
 
-const solid = ([r, g, b]) => png((d, o) => { d[o] = r; d[o + 1] = g; d[o + 2] = b; d[o + 3] = 255; });
+const target = renderWithDifferences(0);
 
-function withDots(base, dots) {
-  return png((d, o, x, y) => {
-    const [r, g, b] = x < dots && y === 150 && x % 2 === 0 ? [0, 0, 0] : base;
-    d[o] = r; d[o + 1] = g; d[o + 2] = b; d[o + 3] = 255;
-  });
-}
-
-// Reference values from cssbattle.dev /api/getScore (target 269, Chrome 157, 2026-12-12).
-const BG = [0x66, 0x88, 0x84];
-
-test('computeScore matches official scores for perfect solutions', () => {
-  assert.equal(computeScore(165, 1), 683);
-  assert.equal(computeScore(160, 1), 687.05);
-  assert.equal(computeScore(153, 1), 693.06);
+test('perfect scores match the cssbattle.dev reference values for target 269', () => {
+  for (const [length, expected] of [[165, 683], [160, 687.05], [153, 693.06]]) {
+    assert.equal(scoreAttempt(target, target, length).score, expected);
+  }
 });
 
-test('computeMatch tolerates the colour drift cssbattle.dev accepts', () => {
-  const target = solid(BG);
-  assert.equal(computeMatch(solid([0x67, 0x88, 0x84]), target).diffPixels, 0);
-  assert.equal(computeMatch(solid([0x66, 0x89, 0x84]), target).diffPixels, 0);
+test('colour tolerance matches the cssbattle.dev reference cases for target 269', () => {
+  function solid(rgb) {
+    const image = new PNG({ width, height });
+    image.data.fill(Buffer.from([...rgb, 255]));
+    return PNG.sync.write(image);
+  }
+  const background = solid([102, 136, 132]);
+  for (const rgb of [[103, 136, 132], [102, 137, 132]]) {
+    assert.equal(scoreAttempt(solid(rgb), background, codeLength).matchPercent, 100);
+  }
+  for (const rgb of [[102, 138, 132], [102, 136, 136]]) {
+    assert.equal(scoreAttempt(solid(rgb), background, codeLength).matchPercent, 0);
+  }
 });
 
-test('computeMatch rejects colours cssbattle.dev scores below 100 %', () => {
-  const target = solid(BG);
-  // #688 instead of #668884 scored 29.4 % officially: every background pixel counts.
-  assert.equal(computeMatch(solid([0x66, 0x88, 0x88]), target).diffPixels, W * H);
-  assert.equal(computeMatch(solid([0x66, 0x8a, 0x84]), target).diffPixels, W * H);
+test('matches at or above 99.995% receive 100% and the full score', () => {
+  for (const count of [0, 1, 5, 6]) {
+    assert.deepEqual(scoreAttempt(renderWithDifferences(count), target, codeLength),
+      { matchPercent: 100, score: 754.22, perfect: true });
+  }
+  const outside = scoreAttempt(renderWithDifferences(7), target, codeLength);
+  assert.equal(outside.matchPercent, (1 - 7 / (width * height)) * 100);
+  assert.equal(formatMatchPercent(outside.matchPercent, 2), '99.99%');
+  assert.equal(outside.perfect, false);
+  assert.equal(outside.score, 599.99);
+
+  const nearPerfect = scoreAttempt(renderWithDifferences(12), target, codeLength);
+  assert.equal(nearPerfect.matchPercent, 99.99);
+  assert.equal(nearPerfect.score, 599.99);
 });
 
-test('isProxyPerfect allows a few stray pixels but not 16', () => {
-  const target = solid(BG);
-  const five = computeMatch(withDots(BG, 10), target);
-  assert.equal(five.diffPixels, 5);
-  assert.equal(five.isProxyPerfect, true);
-  const sixteen = computeMatch(withDots(BG, 32), target);
-  assert.equal(sixteen.diffPixels, 16);
-  assert.equal(sixteen.isProxyPerfect, false);
+test('the score uses the unrounded match cubed, rounded to cents at the end', () => {
+  const result = scoreAttempt(renderWithDifferences(12_000), target, codeLength);
+  assert.deepEqual(result, { matchPercent: 90, score: 549.82, perfect: false });
 });

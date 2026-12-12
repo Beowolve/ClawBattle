@@ -8,7 +8,7 @@ Last updated: 2026-12-12
 - [x] Benchmark runner (`packages/runner/`) — model → render → score → DB
 - [x] Renderer (`packages/core/renderer.js`) — Puppeteer/Chromium, Quirks Mode; hardened launch (no launch race), browser ownership held by the process entrypoints (no per-run global shutdown), survives disconnect
 - [x] Renderer integration tests — concurrent launch, disconnect recovery, parallel render coverage
-- [x] Scorer (`packages/core/scorer.js`) — pixelmatch threshold 0.004 (calibrated against the official cssbattle.dev scorer), CSS Battle formula; `computeMatch()` for match %, `computeScore()` for the scoring math
+- [x] Shared scorer (`packages/core/scorer.js`) — one pixel comparison at threshold 0.004 determines the match, score, and perfect flag. Matches of at least 99.995% receive 100% and the full base score. Imperfect scores are capped at 599.99.
 - [x] SQLite adapter (`packages/db/`) — single `runs` table, acts as both attempt-log and persistent queue; uses Node 22's `node:sqlite`
 - [x] LLM adapters — OpenRouter, OpenAI, Anthropic (Claude), Ollama, LM Studio (all with AbortSignal support)
 - [x] Claude model aliases and standard API pricing for the models in Anthropic's model overview
@@ -70,7 +70,7 @@ Last updated: 2026-12-12
 - [x] v2 — improved color accuracy rules (≤2 per channel safe, match³ scoring explained)
 
 ### Scripts
-- [x] `scripts/recalculate-scores.js` — re-renders all stored runs with current scorer
+- [x] `scripts/recalculate-scores.js` — re-renders completed results with saved code and uses the same scorer as new benchmarks
 - [x] `scripts/upload-results.js` — uploads done-only runs to Supabase (queue state stays local)
 - [x] `scripts/download-results.js` — downloads runs from Supabase into local SQLite
 - [x] `scripts/audit-reasoning-runs.js` — reports invalid/legacy reasoning groups and applies safe `medium -> default` corrections on request

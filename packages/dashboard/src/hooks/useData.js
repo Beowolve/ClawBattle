@@ -198,7 +198,7 @@ function transformInsights(diffRows, consistRows, costRows, distRows) {
     diffByTarget[key].count += 1;
   }
   const difficulty = Object.values(diffByTarget)
-    .map(t => ({ ...t, avgMatch: +(t.sum / t.count).toFixed(1) }))
+    .map(t => ({ ...t, avgMatch: t.sum / t.count }))
     .sort((a, b) => a.avgMatch - b.avgMatch);
 
   // ── consistency ─────────────────────────────────────────────────────────────
@@ -225,7 +225,7 @@ function transformInsights(diffRows, consistRows, costRows, distRows) {
       model:    m.model,
       reasoningEffort: m.reasoningEffort,
       label:    modelConfigLabel(m.model, m.reasoningEffort),
-      avgMatch: +(m.avgMatches.reduce((a, b) => a + b, 0) / m.avgMatches.length).toFixed(1),
+      avgMatch: m.avgMatches.reduce((a, b) => a + b, 0) / m.avgMatches.length,
       stdDev:   +(m.stdDevs.reduce((a, b) => a + b, 0)   / m.stdDevs.length).toFixed(1),
       n:        m.totalN,
     }))

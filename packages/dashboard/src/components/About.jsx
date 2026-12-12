@@ -77,7 +77,7 @@ export default function About() {
           <pre className="aboutFormula">score = 399.99725 × (0.9905144 ^ charCount) + 599.9987</pre>
           <p>
             For imperfect pixel matches the base score is multiplied by <code>match³</code>,
-            making accuracy far more valuable than saving a few characters:
+            then rounded to two decimal places and capped at 599.99.
           </p>
           <div className="tableWrap aboutScoreTable">
             <table>
@@ -85,41 +85,35 @@ export default function About() {
                 <tr>
                   <th>Match</th>
                   <th className="numeric">Multiplier</th>
-                  <th className="numeric">Score impact</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
                   <td className="perfect">100 %</td>
                   <td className="numeric perfect">1.000×</td>
-                  <td className="numeric muted">full score</td>
                 </tr>
                 <tr>
                   <td>99 %</td>
                   <td className="numeric">0.970×</td>
-                  <td className="numeric muted">−3 %</td>
                 </tr>
                 <tr>
                   <td>95 %</td>
                   <td className="numeric">0.857×</td>
-                  <td className="numeric muted">−14 %</td>
                 </tr>
                 <tr>
                   <td>80 %</td>
                   <td className="numeric">0.512×</td>
-                  <td className="numeric muted">−49 %</td>
                 </tr>
                 <tr>
                   <td>50 %</td>
                   <td className="numeric">0.125×</td>
-                  <td className="numeric muted">−88 %</td>
                 </tr>
               </tbody>
             </table>
           </div>
           <p className="aboutNote">
-            The theoretical maximum is 1000 (empty solution, 100 % match). Only solutions with
-            100 % pixel match count as perfect.
+            The theoretical maximum is 1000 (empty solution, 100 % match). A match counts as
+            100 % when at least 99.995 % of pixels match.
           </p>
         </div>
       </div>

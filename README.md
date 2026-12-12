@@ -162,14 +162,14 @@ Rules:
 1. The model receives the target image + canvas size + colors as context
 2. It generates an HTML/CSS solution (no JS, SVG, or external resources)
 3. The solution is rendered in headless Chromium at the exact canvas size (Quirks Mode)
-4. The render is pixel-diffed against the target using pixelmatch (threshold 0.004, calibrated against the official cssbattle.dev scorer)
+4. The render is pixel-diffed against the target using pixelmatch (threshold 0.004, calibrated against cssbattle.dev)
 5. A score is calculated from pixel match rate and code length
 
 ## Scoring
 
-Score formula (CSS Battle): `399.99725 × 0.9905144^charCount + 599.9987`
+Code-length base score (CSS Battle) is `399.99725 × 0.9905144^charCount + 599.9987`.
 
-For imperfect matches the score is multiplied by `match³`:
+ClawBattle multiplies the base score by the unrounded match fraction cubed and rounds the result to two decimal places. Imperfect matches are capped at 599.99.
 
 | Match | Multiplier |
 |-------|-----------|
@@ -179,7 +179,7 @@ For imperfect matches the score is multiplied by `match³`:
 | 80 %  | 0.512× |
 | 50 %  | 0.125× |
 
-Color accuracy matters far more than code length. The dashboard and run summaries use the stored match to count 100% results. Matches below 100% display at most 99.99%, using up to two decimal places.
+Matches of at least 99.995% count as 100% and receive the full base score. This allows up to six differing pixels on a 400 × 300 canvas. Imperfect matches are stored before rounding, and the dashboard, logs, and follow-up prompts display them at no more than 99.99%. The live runner and `scripts/recalculate-scores.js` use the same evaluator.
 
 ## Project Structure
 
@@ -206,7 +206,7 @@ scripts/
   upload-targets.js       Seed battle/daily targets in Supabase
   sync-targets.js         Sync target definitions + images from Supabase
   export-human-stats.js   Export compact human baseline stats from Supabase leaderboard rows
-  recalculate-scores.js   Recompute match% + scores for all stored runs
+  recalculate-scores.js   Recompute match% and scores for completed results with stored code
 ```
 
 ## Supabase Sync

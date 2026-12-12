@@ -262,7 +262,7 @@ export default function StartRun({ onStatusChange }) {
           break;
 
         case 'done':
-          addLog(`Done — avg: ${formatMatchPercent(event.summary.avgScore, 1)}  perfect rate: ${formatMatchPercent(event.summary.perfectRate * 100, 1)}`);
+          addLog(`Done — avg match: ${formatMatchPercent(event.summary.avgMatch ?? event.summary.avgScore, 1)}  perfect rate: ${formatMatchPercent(event.summary.perfectRate * 100, 1)}`);
           {
             const remaining = removeStoredActiveRunId(runId);
             if (remaining.length > 0) {

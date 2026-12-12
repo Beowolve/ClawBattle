@@ -3,6 +3,7 @@ import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Cell,
 } from 'recharts';
 import ReasoningBadge, { ModelWithReasoning, modelReasoningTitle } from './ReasoningBadge.jsx';
+import { formatMatchPercent } from '../../../core/match-format.js';
 
 const TOOLTIP = {
   contentStyle: {
@@ -36,7 +37,7 @@ function DifficultyTooltip({ active, payload }) {
         />
       )}
       <div style={{ fontWeight: 600, color: 'var(--heading-color)', marginBottom: 2 }}>{d.label}: {d.name}</div>
-      <div style={{ color: 'var(--muted-color)' }}>Avg Match: <span style={{ color: 'var(--font-color)' }}>{d.avgMatch}%</span></div>
+      <div style={{ color: 'var(--muted-color)' }}>Avg Match: <span style={{ color: 'var(--font-color)' }}>{formatMatchPercent(d.avgMatch, 1)}</span></div>
     </div>
   );
 }
@@ -179,7 +180,7 @@ export default function Insights({ data, onSelectTarget }) {
                   tick={<ModelConsistencyTick />}
                 />
                 <Tooltip
-                  formatter={(v, name) => name === 'stdDev' ? [`±${v}%`, 'Std Dev'] : [`${v}%`, 'Avg Match']}
+                  formatter={(v, name) => name === 'stdDev' ? [`±${v}%`, 'Std Dev'] : [formatMatchPercent(v, 1), 'Avg Match']}
                   {...TOOLTIP}
                 />
                 <Bar dataKey="stdDev" fill="#9c5fe0" radius={[0, 3, 3, 0]} maxBarSize={20} label={{ position: 'right', fontSize: 11, fill: 'var(--muted-color)', formatter: v => `±${v}%` }} />

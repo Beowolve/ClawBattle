@@ -3,7 +3,6 @@
 // are injected so the function is fully testable without hitting real network/Chromium.
 
 import { completeAttempt, failAttempt } from '../db/adapters/sqlite/queue.js';
-import { isPerfectMatch } from '../core/match-format.js';
 import { getPreviousAttempt } from '../db/adapters/sqlite/previous-attempt.js';
 import { buildBasePrompt, buildFollowupPrompt } from './prompt-utils.js';
 
@@ -49,7 +48,7 @@ async function generateWithRetry(adapter, args, retries, delayMs) {
 
 export async function processClaim({
   db, claim,
-  adapter, render, computeMatch, computeScore, sanitizeCode,
+  adapter, render, scoreAttempt, sanitizeCode,
   model, reasoningEffort,
   promptTemplate, followupAppendix,
   targetDef, targetBuffer,
@@ -169,12 +168,11 @@ export async function processClaim({
     return { status: 'error', message };
   }
 
-  let code, rendered, matchInfo, cssBattleScore;
+  let code, evaluation;
   try {
     code = sanitizeCode(raw.code);
-    rendered = await render(code, { signal });
-    matchInfo = computeMatch(rendered, targetBuffer);
-    cssBattleScore = computeScore(code.length, matchInfo.match);
+    const rendered = await render(code, { signal });
+    evaluation = scoreAttempt(rendered, targetBuffer, code.length);
   } catch (err) {
     if (err?.name === 'AbortError') throw err;
     failAttempt(db, claim.id, claim.claim_token, err.message);
@@ -190,10 +188,11 @@ export async function processClaim({
 
   const durationMs = Date.now() - t0;
   const finishedAt = new Date().toISOString();
+  const { matchPercent, score, perfect } = evaluation;
 
   completeAttempt(db, claim.id, claim.claim_token, {
-    match: matchInfo.matchPercent,
-    score: cssBattleScore,
+    match: matchPercent,
+    score,
     code,
     codeLength: code.length,
     tokensUsed: raw.tokensUsed ?? null,
@@ -206,14 +205,13 @@ export async function processClaim({
     type: 'attempt',
     targetId: claim.target_id,
     attempt: claim.attempt,
-    matchPercent: matchInfo.matchPercent,
-    perfect: isPerfectMatch(matchInfo.matchPercent),
+    matchPercent,
+    score,
+    perfect,
   });
 
   return {
     status: 'done',
-    matchPercent: matchInfo.matchPercent,
-    score: cssBattleScore,
-    isProxyPerfect: matchInfo.isProxyPerfect,
+    ...evaluation,
   };
 }

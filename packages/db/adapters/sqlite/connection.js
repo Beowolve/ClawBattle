@@ -227,9 +227,9 @@ export function initSchema(db) {
       AVG(b.score) AS avg_score,
       AVG(b.match) AS avg_match,
       AVG(b.duration_ms) AS avg_duration_ms,
-      SUM(CASE WHEN b.match >= 100 THEN 1 ELSE 0 END) AS perfect_count,
+      SUM(CASE WHEN b.match = 100 THEN 1 ELSE 0 END) AS perfect_count,
       CASE WHEN COUNT(*) > 0
-        THEN CAST(SUM(CASE WHEN b.match >= 100 THEN 1 ELSE 0 END) AS REAL) / COUNT(*)
+        THEN CAST(SUM(CASE WHEN b.match = 100 THEN 1 ELSE 0 END) AS REAL) / COUNT(*)
         ELSE NULL END AS perfect_rate,
       c.total_cost,
       CASE WHEN c.attempt_count > 0 THEN c.total_cost / c.attempt_count ELSE NULL END AS avg_cost,
@@ -264,9 +264,9 @@ export function initSchema(db) {
       AVG(b.score) AS avg_score,
       AVG(b.match) AS avg_match,
       AVG(b.duration_ms) AS avg_duration_ms,
-      SUM(CASE WHEN b.match >= 100 THEN 1 ELSE 0 END) AS perfect_count,
+      SUM(CASE WHEN b.match = 100 THEN 1 ELSE 0 END) AS perfect_count,
       CASE WHEN COUNT(*) > 0
-        THEN CAST(SUM(CASE WHEN b.match >= 100 THEN 1 ELSE 0 END) AS REAL) / COUNT(*)
+        THEN CAST(SUM(CASE WHEN b.match = 100 THEN 1 ELSE 0 END) AS REAL) / COUNT(*)
         ELSE NULL END AS perfect_rate,
       c.total_cost,
       CASE WHEN c.attempt_count > 0 THEN c.total_cost / c.attempt_count ELSE NULL END AS avg_cost,
@@ -328,7 +328,7 @@ export function initSchema(db) {
     CREATE VIEW match_distribution AS
     SELECT model_key AS model, prompt_version,
       CASE
-        WHEN match >= 100 THEN '100'
+        WHEN match = 100 THEN '100'
         WHEN match >=  90 THEN '90\u201399'
         WHEN match >=  80 THEN '80\u201389'
         WHEN match >=  70 THEN '70\u201379'

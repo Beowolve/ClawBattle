@@ -1,5 +1,5 @@
 export function isPerfectMatch(matchPercent) {
-  return matchPercent >= 100;
+  return matchPercent === 100;
 }
 
 export function formatMatchPercent(matchPercent, digits) {
