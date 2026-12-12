@@ -1,4 +1,4 @@
-FROM node:22.23.5-bookworm-slim@sha256:e9f565d32859f0cbfb52125eafe8be39390f24dac302dc3cdf566e8ba3ab21ee
+FROM node:26.14.0-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c
 COPY docker/debian-snapshot.sources /etc/apt/sources.list.d/debian.sources
 RUN --mount=type=bind,source=docker/install-chromium.sh,target=/tmp/install-chromium.sh \
     sh /tmp/install-chromium.sh

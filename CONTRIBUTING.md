@@ -4,7 +4,7 @@ Thanks for taking the time to improve ClawBattle. Keep contributions focused and
 
 ## Setup
 
-1. Install Docker Desktop and Node.js 22 or newer.
+1. Install Docker Desktop and Node.js 26.14.0 LTS with its bundled npm to match CI.
 2. Copy `.env.example` to `.env` and add any provider keys needed for local runs.
 3. Start the local stack:
 

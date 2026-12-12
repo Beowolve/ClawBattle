@@ -10,6 +10,13 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    groups:
+      npm-production:
+        dependency-type: production
+        update-types: [minor, patch]
+      npm-development:
+        dependency-type: development
+        update-types: [minor, patch]
     ignore:
       # Pixelmatch 8 changes the color-distance metric used for scoring.
       - dependency-name: pixelmatch
@@ -17,12 +24,20 @@ updates:
 
   - package-ecosystem: github-actions
     directory: /
+    groups:
+      github-actions:
+        patterns: ["*"]
+        update-types: [minor, patch]
     schedule:
       interval: weekly
     cooldown:
       default-days: 7
 
   - package-ecosystem: docker
+    groups:
+      docker-node:
+        patterns: ["node"]
+        group-by: dependency-name
     directories:
       - /packages/api
       - /packages/runner

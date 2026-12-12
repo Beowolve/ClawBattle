@@ -9,7 +9,7 @@ Last updated: 2026-12-12
 - [x] Renderer (`packages/core/renderer.js`) — Puppeteer/Chromium, Quirks Mode; hardened launch (no launch race), browser ownership held by the process entrypoints (no per-run global shutdown), survives disconnect
 - [x] Renderer integration tests — concurrent launch, disconnect recovery, parallel render coverage
 - [x] Shared scorer (`packages/core/scorer.js`) — one pixel comparison at threshold 0.004 determines the match, score, and perfect flag. Matches of at least 99.995% receive 100% and the full base score. Imperfect scores are capped at 599.99.
-- [x] SQLite adapter (`packages/db/`) — single `runs` table, acts as both attempt-log and persistent queue; uses Node 22's `node:sqlite`
+- [x] SQLite adapter (`packages/db/`) — single `runs` table, acts as both attempt-log and persistent queue; uses the built-in `node:sqlite` module
 - [x] LLM adapters — OpenRouter, OpenAI, Anthropic (Claude), Ollama, LM Studio (all with AbortSignal support)
 - [x] Claude model aliases and standard API pricing for the models in Anthropic's model overview
 - [x] Configurable Claude output token limit covering thinking and response text
@@ -84,9 +84,9 @@ Last updated: 2026-12-12
 - [x] Persistent DB-backed attempt queue — one row per `(run_id, target_id, attempt)` with status `waiting | pending | running | done | error | paused`; survives process restarts, `runs_summary` view aggregates per-run status
 - [x] localStorage persistence for active run IDs + mount reconnect via `GET /api/runs/active`
 - [x] Public dashboard mode — `VITE_PUBLIC_MODE=true` builds a read-only variant (Leaderboard/Targets/Insights only, no delete buttons, data fetched from Supabase via anon key)
-- [x] GitHub Actions CI checks the seven-day minimum age of locked npm versions, lints the code, runs tests, and builds the dashboard on pushes and pull requests. Releases and public dashboard deployments require passing CI.
+- [x] CI verifies the seven-day minimum age of Action releases, Docker base images, and locked npm versions before dependency installation. CI and Docker use Node.js 26.14.0 LTS. Releases and public dashboard deployments require passing lint, tests, and the dashboard build.
 - [x] `npm run lint` checks JavaScript, JSX, and React Hook dependencies with ESLint.
-- [x] Dependabot checks npm, GitHub Actions, and Docker weekly with a seven-day cooldown for version updates. Docker builds use pinned bases, lockfiles, and a dated Debian package snapshot.
+- [x] Dependabot checks weekly with a seven-day cooldown, groups minor and patch updates for production npm packages, development tools and Actions, and groups matching Node image updates across Dockerfiles. Docker builds use pinned bases, lockfiles, and a dated Debian package snapshot.
 - [x] npm projects set a seven-day minimum release age when resolving dependencies locally with npm 11.10 or newer.
 
 ### Baselines
