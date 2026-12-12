@@ -52,7 +52,7 @@ export default function About() {
             </li>
             <li>
               The rendered PNG is pixel-diffed against the target using{' '}
-              <strong>pixelmatch</strong> (perceptual threshold 0.01).
+              <strong>pixelmatch</strong> (perceptual threshold 0.004, calibrated against cssbattle.dev).
             </li>
             <li>
               A score is calculated from the pixel match rate and the character count of the
