@@ -19,7 +19,7 @@ export const {
   getPreviousAttempt,
   upsertRuns,
   getRunQueue, getRunHistory,
-  retryAttempt, resetErrors,
+  retryAttempt, repeatCompletedAttempt, resetErrors,
   pauseRun, resumeRun, hasRunPendingWork,
   requeueStaleRunningAttempts,
   deleteRun, deleteAttempt,

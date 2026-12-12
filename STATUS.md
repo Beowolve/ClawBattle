@@ -48,6 +48,7 @@ Last updated: 2026-12-12
 - [x] Leaderboard — avg score, 100% rate, 100% count, avg cost, sortable; optional Human Scores rows compare against `baselines/human_stats.json`
 - [x] Match display — dashboard and run logs preserve the distinction between 100% and lower values, with perfect results counted from stored matches
 - [x] Run tab — live queue with per-attempt status badges (waiting/pending/running/paused/error/done); Resume, Cancel, Retry, Reset-errors, Delete-run, and per-attempt Delete buttons (with confirmation)
+- [x] Repeat a completed attempt from the queue or the Completed attempts list in + Run. The table clears the selected result and its successors for the same target before displaying the new results. The normal run log opens automatically.
 - [x] Run Queue sorting — target numbers sorted numerically
 - [x] Run History — clickable list of completed runs only; click filters the attempt table
 - [x] Target Grid — thumbnails, colors, best match per target

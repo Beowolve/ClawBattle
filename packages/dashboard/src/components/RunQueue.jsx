@@ -48,7 +48,7 @@ function formatTs(ts) {
   return ts.replace('T', ' ').slice(0, 16);
 }
 
-function AttemptsTable({ attempts, onRetry, onDeleteAttempt, onViewRequest, busyIds, deletingIds }) {
+function AttemptsTable({ attempts, onRetry, repeatAction, onDeleteAttempt, onViewRequest, busyIds, deletingIds }) {
   return (
     <table className="queueAttemptsTable">
       <thead>
@@ -97,6 +97,11 @@ function AttemptsTable({ attempts, onRetry, onDeleteAttempt, onViewRequest, busy
                   {busyIds.has(a.id) ? '…' : 'Retry'}
                 </button>
               )}
+              {a.status === 'done' && repeatAction && (
+                <button type="button" className="queueRetryBtn" disabled={repeatAction.disabled} onClick={() => repeatAction.onRepeat(a.id)}>
+                  Repeat
+                </button>
+              )}
               <button
                 className="queueRetryBtn queueRetryBtn--iconDanger"
                 disabled={deletingIds.has(a.id)}
@@ -118,6 +123,7 @@ function QueueRunCard({
   expanded,
   onToggle,
   onRetry,
+  repeatAction,
   onResetErrors,
   onResume,
   onResumeConcurrencyChange,
@@ -227,6 +233,7 @@ function QueueRunCard({
           <AttemptsTable
             attempts={run.attempts ?? []}
             onRetry={onRetry}
+            repeatAction={repeatAction}
             onDeleteAttempt={onDeleteAttempt}
             onViewRequest={onViewRequest}
             busyIds={busyIds}
@@ -238,7 +245,7 @@ function QueueRunCard({
   );
 }
 
-export default function RunQueue() {
+export default function RunQueue({ repeatAction } = {}) {
   const queryClient = useQueryClient();
   const { data: runs = [], isLoading, error } = useRunQueue();
   const [expanded, setExpanded] = useState(new Set());
@@ -405,6 +412,7 @@ export default function RunQueue() {
               expanded={expanded.has(run.run_id)}
               onToggle={() => toggle(run.run_id)}
               onRetry={handleRetry}
+              repeatAction={repeatAction}
               onResetErrors={handleResetErrors}
               onResume={handleResume}
               onResumeConcurrencyChange={handleResumeConcurrencyChange}

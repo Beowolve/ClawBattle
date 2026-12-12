@@ -30,6 +30,7 @@ const RUNS_COLUMNS_SQL = `
   tokens_used INTEGER,
   code TEXT,
   prompt_text TEXT,
+  repeat_previous TEXT,
   code_length INTEGER,
   cost REAL,
   duration_ms INTEGER,
@@ -46,7 +47,7 @@ const RUNS_COLUMNS_SQL = `
 const LEGACY_REUSABLE_COLUMNS = [
   'id', 'run_id', 'benchmark_version', 'model', 'canonical_model', 'provider',
   'prompt_version', 'temperature', 'attempts_per_target', 'started_at', 'finished_at',
-  'target_id', 'target_type', 'attempt', 'match', 'score', 'tokens_used',
+  'target_id', 'target_type', 'attempt', 'match', 'score', 'tokens_used', 'repeat_previous',
   'code', 'prompt_text', 'code_length', 'cost', 'duration_ms', 'reasoning_effort',
   'created_at', 'status', 'error_message', 'enqueued_at', 'claimed_at', 'claim_token', 'paused_from',
 ];
@@ -173,6 +174,9 @@ export function initSchema(db) {
   const currentCols = new Set(db.prepare('PRAGMA table_info(runs)').all().map(c => c.name));
   if (!currentCols.has('prompt_text')) {
     db.exec('ALTER TABLE runs ADD COLUMN prompt_text TEXT');
+  }
+  if (!currentCols.has('repeat_previous')) {
+    db.exec('ALTER TABLE runs ADD COLUMN repeat_previous TEXT');
   }
   if (!currentCols.has('canonical_model')) {
     db.exec('ALTER TABLE runs ADD COLUMN canonical_model TEXT');

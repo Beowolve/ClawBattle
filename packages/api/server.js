@@ -9,7 +9,7 @@ import {
   getResultsCount, getLeaderboard, getInsights,
   getBattleTargets, getDailyTargets, deleteRunGroup,
   upsertRuns,
-  getRunQueue, getRunHistory, retryAttempt, resetErrors, pauseRun, resumeRun,
+  getRunQueue, getRunHistory, retryAttempt, repeatCompletedAttempt, resetErrors, pauseRun, resumeRun,
   hasRunPendingWork, requeueStaleRunningAttempts,
   deleteRun, deleteAttempt, getAttemptById,
 } from '../db/index.js';
@@ -127,6 +127,8 @@ app.use('/api/runs', createRunsQueueRouter({
   getRunQueue,
   getRunHistory,
   retryAttempt,
+  repeatCompletedAttempt,
+  onAttemptsReset: pushEvent,
   resetErrors,
   resumeRun,
   hasRunPendingWork,
@@ -138,7 +140,7 @@ app.use('/api/runs', createRunsQueueRouter({
   getAttemptRequests,
   buildAttemptPreview,
   startResumedRun: (runId, concurrency = 1) => {
-    const meta = getRunQueue().find(r => r.run_id === runId);
+    const [meta] = getRunQueue(runId);
     if (!meta) return;
     const model = meta.raw_model ?? meta.model;
     const signal = createJob(runId, {

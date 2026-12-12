@@ -52,6 +52,30 @@ test('getPreviousAttempt: returns null when predecessor errored', () => {
   assert.equal(getPreviousAttempt(db, 'run-1', '1', 2), null);
 });
 
+test('legacy repeat context is only used when there is no predecessor in the run', () => {
+  const db = openDb(':memory:');
+  enqueueRun(db, baseOpts);
+  const legacy = { attempt: 1, code: 'old', match: 50, score: 40 };
+  db.prepare('UPDATE runs SET repeat_previous = ? WHERE attempt = 2').run(JSON.stringify(legacy));
+  const first = claimNextPending(db);
+  assert.equal(getPreviousAttempt(db, 'run-1', '1', 2), null);
+  completeAttempt(db, first.id, first.claim_token, sampleResult);
+  assert.equal(getPreviousAttempt(db, 'run-1', '1', 2).code, sampleResult.code);
+  db.prepare('DELETE FROM runs WHERE attempt = 1').run();
+  assert.deepEqual(getPreviousAttempt(db, 'run-1', '1', 2), legacy);
+});
+
+test('waiting attempts resume with the last result when an intermediate attempt was deleted', () => {
+  const db = openDb(':memory:');
+  enqueueRun(db, baseOpts);
+  db.prepare('DELETE FROM runs WHERE attempt = 2').run();
+  const first = claimNextPending(db);
+  completeAttempt(db, first.id, first.claim_token, sampleResult);
+  const next = claimNextPending(db);
+  assert.equal(next?.attempt, 3);
+  assert.equal(getPreviousAttempt(db, next.run_id, next.target_id, next.attempt)?.code, sampleResult.code);
+});
+
 test('getPreviousAttempt: scoped by (run_id, target_id)', () => {
   const db = openDb(':memory:');
   enqueueRun(db, { ...baseOpts, targets: [{ id: '1', type: 'battle' }, { id: '2', type: 'battle' }] });

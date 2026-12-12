@@ -5,10 +5,11 @@ import { openDb } from '../../db/adapters/sqlite/connection.js';
 import {
   enqueueRun, claimNextPending, completeAttempt, failAttempt, pauseRun,
   getRunQueue, getRunHistory, retryAttempt, resetErrors, resumeRun,
-  hasRunPendingWork,
+  hasRunPendingWork, repeatCompletedAttempt,
   getAttemptById,
 } from '../../db/adapters/sqlite/queue.js';
 import { createRunsQueueRouter } from './runs-queue.js';
+import { getPreviousAttempt } from '../../db/adapters/sqlite/previous-attempt.js';
 
 const baseOpts = {
   runId: 'run-http-1',
@@ -25,13 +26,14 @@ async function startServer(db, extra = {}) {
   const app = express();
   app.use(express.json());
   app.use('/api/runs', createRunsQueueRouter({
-    getRunQueue: () => getRunQueue(db),
+    getRunQueue: (runId) => getRunQueue(db, runId),
     getRunHistory: () => getRunHistory(db),
     retryAttempt: (id) => retryAttempt(db, id),
     resetErrors: (runId) => resetErrors(db, runId),
     resumeRun: (runId) => resumeRun(db, runId),
     hasRunPendingWork: (runId) => hasRunPendingWork(db, runId),
     getAttemptById: (id) => getAttemptById(db, id),
+    repeatCompletedAttempt: (attempt) => repeatCompletedAttempt(db, attempt),
     ...extra,
   }));
   const server = await new Promise((resolve) => {
@@ -92,6 +94,88 @@ test('POST /api/runs/attempts/:id/retry flips error → pending', async () => {
   } finally {
     await close();
   }
+});
+
+test('POST /api/runs/attempts/:id/repeat resets the selected attempt and its successors in the same run', async (t) => {
+  const db = openDb(':memory:');
+  t.after(() => db.close());
+  enqueueRun(db, { ...baseOpts, attemptsPerTarget: 3 });
+  db.prepare("UPDATE runs SET status = 'done', code = 'old', match = 90, score = 120, prompt_text = 'old prompt', finished_at = '2026-04-20'").run();
+  const first = db.prepare("SELECT id FROM runs WHERE target_id = '1' AND attempt = 1").get();
+  const otherTarget = db.prepare("SELECT * FROM runs WHERE target_id = '2' ORDER BY attempt");
+  const untouched = otherTarget.all();
+  const startResumedRun = t.mock.fn();
+  const onAttemptsReset = t.mock.fn();
+  const { url, close } = await startServer(db, { startResumedRun, onAttemptsReset });
+  t.after(close);
+
+  const response = await fetch(`${url}/api/runs/attempts/${first.id}/repeat`, { method: 'POST' });
+  assert.equal(response.status, 200);
+  const { runId, repeatId, count, queueRun, resetAttemptIds } = await response.json();
+  assert.equal(runId, baseOpts.runId);
+  assert.equal(count, 3);
+  assert.deepEqual(startResumedRun.mock.calls[0].arguments, [runId, 1]);
+  assert.deepEqual(onAttemptsReset.mock.calls[0].arguments, [runId, {
+    type: 'attempts_reset', repeatId, targetId: '1', attempt: 1, count: 3,
+  }]);
+  const rows = db.prepare("SELECT * FROM runs WHERE target_id = '1' ORDER BY attempt").all();
+  assert.deepEqual(resetAttemptIds, rows.map(row => row.id));
+  assert.deepEqual(queueRun.attempts.filter(row => resetAttemptIds.includes(row.id)).map(row => [row.status, row.match, row.score]), [
+    ['pending', null, null], ['waiting', null, null], ['waiting', null, null],
+  ]);
+  assert.deepEqual(rows.map(row => row.status), ['pending', 'waiting', 'waiting']);
+  for (const row of rows) {
+    assert.equal(row.match, null);
+    assert.equal(row.code, null);
+    assert.equal(row.finished_at, null);
+    assert.equal(row.prompt_text, null);
+  }
+  assert.deepEqual(otherTarget.all(), untouched);
+  const repeated = claimNextPending(db);
+  completeAttempt(db, repeated.id, repeated.claim_token, { code: 'new', match: 100 });
+  assert.equal(getAttemptById(db, first.id).match, 100);
+  assert.equal(getAttemptById(db, rows[1].id).status, 'pending');
+  assert.equal(getPreviousAttempt(db, runId, '1', 2).code, 'new');
+});
+
+test('repeat joins existing workers and preserves earlier attempts, but rejects a running successor', async (t) => {
+  const db = openDb(':memory:');
+  t.after(() => db.close());
+  enqueueRun(db, { ...baseOpts, attemptsPerTarget: 3 });
+  db.prepare("UPDATE runs SET status = 'done', code = 'old'").run();
+  const [first, second, third] = db.prepare("SELECT * FROM runs WHERE target_id = '1' ORDER BY attempt").all();
+  db.prepare("UPDATE runs SET status = 'running', claim_token = 'live' WHERE id = ?").run(third.id);
+  const startResumedRun = t.mock.fn();
+  const { url, close } = await startServer(db, { startResumedRun, isJobActive: () => true });
+  t.after(close);
+  const repeat = () => fetch(`${url}/api/runs/attempts/${second.id}/repeat`, { method: 'POST' });
+  assert.equal((await repeat()).status, 409);
+  assert.deepEqual(getAttemptById(db, second.id), second);
+  assert.equal(getAttemptById(db, third.id).claim_token, 'live');
+  db.prepare("UPDATE runs SET status = 'done' WHERE id = ?").run(third.id);
+  const response = await repeat();
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).count, 2);
+  assert.equal(startResumedRun.mock.callCount(), 0);
+  assert.deepEqual(getAttemptById(db, first.id), first);
+  assert.equal(getAttemptById(db, second.id).status, 'pending');
+  assert.equal(getAttemptById(db, third.id).status, 'waiting');
+});
+
+test('POST /api/runs/attempts/:id/repeat rejects unknown, invalid, and unfinished attempts', async (t) => {
+  const db = openDb(':memory:');
+  t.after(() => db.close());
+  enqueueRun(db, baseOpts);
+  const attempt = claimNextPending(db);
+  const startResumedRun = t.mock.fn();
+  const { url, close } = await startServer(db, { startResumedRun });
+  t.after(close);
+
+  const repeat = id => fetch(`${url}/api/runs/attempts/${id}/repeat`, { method: 'POST' });
+  assert.equal((await repeat('invalid')).status, 400);
+  assert.equal((await repeat('999')).status, 404);
+  assert.equal((await repeat(attempt.id)).status, 409);
+  assert.equal(startResumedRun.mock.callCount(), 0);
 });
 
 test('POST /api/runs/attempts/:id/retry returns 409 when row is not error', async () => {

@@ -255,6 +255,7 @@ test('uploadToSupabase strips queue-only columns before upload', async () => {
       claim_token: 'tok-123', enqueued_at: '2026-04-20T10:00:00Z',
       claimed_at: '2026-04-20T10:01:00Z', paused_from: null,
       error_message: null, prompt_text: 'prompt body', match: 100, score: 900,
+      repeat_previous: '{"attempt":1,"code":"<div></div>"}',
       model: 'openai/gpt-5.4-mini', raw_model: 'gpt-5.4-mini-2026-03-17',
       model_key: 'openai/gpt-5.4-mini', canonical_model: 'openai/gpt-5.4-mini',
     }];
@@ -267,6 +268,7 @@ test('uploadToSupabase strips queue-only columns before upload', async () => {
     assert.equal('paused_from'   in sent, false);
     assert.equal('error_message' in sent, false);
     assert.equal('prompt_text'   in sent, false);
+    assert.equal('repeat_previous' in sent, false);
     assert.equal('raw_model'     in sent, false);
     assert.equal('model_key'     in sent, false);
     // But normal result columns stay.

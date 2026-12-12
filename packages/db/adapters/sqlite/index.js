@@ -25,6 +25,7 @@ import {
   getRunQueue as _getRunQueue,
   getRunHistory as _getRunHistory,
   retryAttempt as _retryAttempt,
+  repeatCompletedAttempt as _repeatCompletedAttempt,
   resetErrors as _resetErrors,
   pauseRun as _pauseRun,
   resumeRun as _resumeRun,
@@ -49,9 +50,10 @@ export const upsertBattleTarget    = (t)             => _upsertBattleTarget(getD
 export const upsertDailyTarget     = (t)             => _upsertDailyTarget(getDb(), t);
 export const getBattleTargets      = ()              => _getBattleTargets(getDb());
 export const getDailyTargets       = ()              => _getDailyTargets(getDb());
-export const getRunQueue           = ()              => _getRunQueue(getDb());
+export const getRunQueue           = (runId)         => _getRunQueue(getDb(), runId);
 export const getRunHistory         = ()              => _getRunHistory(getDb());
 export const retryAttempt          = (id)            => _retryAttempt(getDb(), id);
+export const repeatCompletedAttempt = (attempt)      => _repeatCompletedAttempt(getDb(), attempt);
 export const resetErrors           = (runId)         => _resetErrors(getDb(), runId);
 export const pauseRun              = (runId)         => _pauseRun(getDb(), runId);
 export const resumeRun             = (runId)         => _resumeRun(getDb(), runId);

@@ -3,6 +3,7 @@ import { formatMatchPercent, isPerfectMatch } from '../../../core/match-format.j
 import { useQueryClient } from '@tanstack/react-query';
 import { useConfig, useRunHistory, useRunQueue } from '../hooks/useData.js';
 import RunQueue from './RunQueue.jsx';
+import RunHistory from './RunHistory.jsx';
 
 const DEFAULT_PROVIDER = 'openrouter';
 const PROVIDER_RUN_DEFAULTS = {
@@ -105,6 +106,9 @@ export default function StartRun({ onStatusChange }) {
   const [status, setStatus] = useState('idle'); // idle | running | done | cancelled | error
 
   const [logLines, setLogLines] = useState([]);
+  const [logOpen, setLogOpen] = useState(false);
+  const [showCompletedAttempts, setShowCompletedAttempts] = useState(false);
+  const [progressFrom, setProgressFrom] = useState(null);
 
   const logRef = useRef(null);
 
@@ -168,41 +172,45 @@ export default function StartRun({ onStatusChange }) {
       .catch(() => writeStoredActiveRunIds([]));
   }, [updateStatus]);
 
-  async function startRun() {
+  function startRun() {
+    return launchRun('/api/runs/start', {
+      model: model.trim(), provider, attempts,
+      promptVersion: promptVersion || undefined,
+      concurrency, retries,
+      reasoningEffort: reasoningEffort || undefined,
+      targetFrom: targetFrom !== '' ? Number(targetFrom) : undefined,
+      targetTo: targetTo !== '' ? Number(targetTo) : undefined,
+      ...(fillMode ? { fillMode: true } : {}),
+    });
+  }
+
+  function repeatAttempt(id) {
+    setLogOpen(true);
+    return launchRun(`/api/runs/attempts/${id}/repeat`);
+  }
+
+  async function launchRun(endpoint, payload) {
     if (isStarting) return;
     setLogLines([]);
+    setProgressFrom(null);
     updateStatus('running');
     setRunId(null);
     setIsStarting(true);
     try {
-      const payload = {
-        model: model.trim(), provider, attempts,
-        promptVersion: promptVersion || undefined,
-        concurrency, retries,
-        reasoningEffort: reasoningEffort || undefined,
-        targetFrom: targetFrom !== '' ? Number(targetFrom) : undefined,
-        targetTo: targetTo !== '' ? Number(targetTo) : undefined,
-        ...(fillMode ? { fillMode: true } : {}),
-      };
-      console.log('[StartRun] POST /api/runs/start', payload);
-      const res = await fetch('/api/runs/start', {
+      const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
       if (!res.ok) {
-        const { error } = await res.json();
-        setLogLines([`Error: ${error}`]);
-        const activeIds = readStoredActiveRunIds();
-        if (activeIds.length > 0) {
-          setRunId(activeIds[activeIds.length - 1]);
-          updateStatus('running');
-        } else {
-          updateStatus('error');
-        }
-        return;
+        const { error } = await res.json().catch(() => ({}));
+        throw new Error(error ?? `HTTP ${res.status}`);
       }
-      const { runId: id } = await res.json();
+      const { runId: id, repeatId, queueRun, resetAttemptIds } = await res.json();
+      if (queueRun) {
+        await showResetAttempts(queryClient, queueRun, resetAttemptIds);
+        setProgressFrom({ runId: id, repeatId });
+      }
       addStoredActiveRunId(id);
       setRunId(id);
     } catch (err) {
@@ -219,11 +227,23 @@ export default function StartRun({ onStatusChange }) {
     }
   }
 
+  const trackedRepeatId = progressFrom?.runId === runId ? progressFrom?.repeatId : null;
   useEffect(() => {
     if (!runId) return;
     const es = new EventSource(`/api/runs/${runId}/progress`);
+    let reset = null;
     es.onmessage = (e) => {
       const event = JSON.parse(e.data);
+      if (event.type === 'attempts_reset') {
+        if (event.repeatId === trackedRepeatId) {
+          reset = event;
+          addLog(`[${event.targetId}] ${event.count} attempt(s) reset · run resumed`);
+        }
+        return;
+      }
+      // The active worker may replay attempts completed before the repeat request.
+      if (trackedRepeatId && !reset) return;
+      const isResetAttempt = reset && String(event.targetId) === reset.targetId && event.attempt >= reset.attempt;
 
       switch (event.type) {
         case 'start':
@@ -238,8 +258,13 @@ export default function StartRun({ onStatusChange }) {
           addLog(`[${event.targetId}] retry ${event.retryNum}`);
           break;
 
+        case 'attempt_start':
+          addLog(`[${event.targetId}] attempt ${event.attempt} starting`);
+          break;
+
         case 'attempt':
           addLog(`[${event.targetId}] attempt ${event.attempt}: ${formatMatchPercent(event.matchPercent, 1)}${isPerfectMatch(event.matchPercent) ? ' ✓' : ''}`);
+          if (isResetAttempt) refreshRepeatResults(queryClient);
           break;
 
         case 'llm_request': {
@@ -259,6 +284,7 @@ export default function StartRun({ onStatusChange }) {
               ? `[${event.targetId}] attempt ${event.attempt} rejected by policy: ${event.message}`
               : `[${event.targetId}] attempt ${event.attempt} failed: ${event.message}`,
           );
+          if (isResetAttempt) refreshRepeatResults(queryClient);
           break;
 
         case 'done':
@@ -321,7 +347,8 @@ export default function StartRun({ onStatusChange }) {
     function addLog(line) {
       setLogLines(prev => [...prev.slice(-200), line]);
     }
-  }, [runId, queryClient, updateStatus]);
+
+  }, [runId, queryClient, updateStatus, trackedRepeatId]);
 
   // Auto-scroll log to bottom
   useEffect(() => {
@@ -343,6 +370,7 @@ export default function StartRun({ onStatusChange }) {
   }
 
   const canStart = model.trim().length > 0;
+  const repeatAction = { onRepeat: repeatAttempt, disabled: isStarting };
 
   return (
     <div className="panel">
@@ -469,7 +497,7 @@ export default function StartRun({ onStatusChange }) {
         </div>
 
         {logLines.length > 0 && (
-          <details className="runLogDetails">
+          <details className="runLogDetails" open={logOpen} onToggle={event => setLogOpen(event.currentTarget.open)}>
             <summary>Log ({logLines.length} lines)</summary>
             <div className="runLog" ref={logRef}>
               {logLines.map((line, i) => (
@@ -479,8 +507,33 @@ export default function StartRun({ onStatusChange }) {
           </details>
         )}
 
-        <RunQueue />
+        <RunQueue repeatAction={repeatAction} />
+        <details className="runLogDetails" onToggle={event => setShowCompletedAttempts(event.currentTarget.open)}>
+          <summary>Completed attempts</summary>
+          {showCompletedAttempts && <RunHistory repeatAction={repeatAction} />}
+        </details>
       </div>
     </div>
   );
+}
+
+async function showResetAttempts(queryClient, queueRun, resetAttemptIds) {
+  const queueKey = ['runs', 'queue'];
+  const resultsPages = { queryKey: ['results', 'page'] };
+  await Promise.all([
+    queryClient.cancelQueries({ queryKey: queueKey }),
+    queryClient.cancelQueries(resultsPages),
+  ]);
+  queryClient.setQueryData(queueKey, (runs = []) => runs.some(run => run.run_id === queueRun.run_id)
+    ? runs.map(run => run.run_id === queueRun.run_id ? queueRun : run)
+    : [queueRun, ...runs]);
+  const ids = new Set(resetAttemptIds);
+  queryClient.setQueriesData(resultsPages, rows => rows?.filter(row => !ids.has(row.id)));
+  queryClient.invalidateQueries({ queryKey: ['runs', 'history'] });
+  queryClient.invalidateQueries({ queryKey: ['results'] });
+}
+
+function refreshRepeatResults(queryClient) {
+  queryClient.invalidateQueries({ queryKey: ['runs', 'queue'] });
+  queryClient.invalidateQueries({ queryKey: ['results'] });
 }

@@ -90,8 +90,8 @@ export async function uploadTargetsToSupabase({ url, key, battleTargets, dailyTa
 const QUEUE_ONLY_FIELDS = new Set([
   'status', 'claim_token', 'enqueued_at', 'claimed_at',
   'paused_from', 'error_message',
-  // Local debug field for queue inspection; not part of Supabase schema.
-  'prompt_text',
+  // Local prompt inspection and repeat context fields.
+  'prompt_text', 'repeat_previous',
   // Read aliases from SQLite views; uploads keep raw model in `model`.
   'raw_model', 'model_key',
 ]);

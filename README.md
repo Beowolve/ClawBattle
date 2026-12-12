@@ -69,6 +69,7 @@ CLI options:
 *Set `PROMPT_VERSION=v2` in `.env` to change the default.
 
 Resume and target-range controls are available in the dashboard (+ Run tab).
+Use **Repeat** on a completed attempt in the queue or under **Completed attempts** to restart it in the same run. The table clears the selected result and all later results for the same target as soon as the reset succeeds. The existing run log opens, subsequent attempts wait for their predecessor, and the table fills in with new results. If an attempt on that target is already running, wait for it to finish before restarting.
 Open **Request** on a queued attempt to inspect the prompt, computed payload,
 or an individual captured request. The dialog keeps its controls visible while
 the content scrolls.
@@ -311,6 +312,7 @@ are flipped back to `pending` and their claim tokens are cleared.
 - `POST /api/runs/:runId/resume` — restores the pre-pause state and bumps
   `enqueued_at` to now; accepts optional JSON body `{ "concurrency": <n> }`.
 - `POST /api/runs/attempts/:id/retry` — single `error` → `pending`.
+- `POST /api/runs/attempts/:id/repeat` — resets the selected completed attempt and its successors for that target. Starts workers if needed and returns the original `runId`, the `repeatId` for progress, the number and IDs of reset attempts, and the queue state immediately after reset.
 - `POST /api/runs/:runId/reset-errors` — bulk `error` → `pending`.
 - `GET /api/runs/queue` — everything not-yet-done, with attempts nested.
 - `GET /api/runs/history` — done-only runs, newest finish first.

@@ -24,7 +24,7 @@ const COLS = [
   { key: 'created_at',      label: 'Created' },
 ];
 
-export default function RunHistory() {
+export default function RunHistory({ repeatAction } = {}) {
   const [selectedModel, setSelectedModel] = useState('');
   const [sortKey, setSortKey] = useState('created_at');
   const [sortDir, setSortDir] = useState('desc');
@@ -105,6 +105,7 @@ export default function RunHistory() {
                     {col.label}{sortKey === col.key ? (sortDir === 'asc' ? ' ▲' : ' ▼') : ''}
                   </th>
                 ))}
+                {repeatAction && <th>Action</th>}
               </tr>
             </thead>
             <tbody>
@@ -133,6 +134,13 @@ export default function RunHistory() {
                   <td className="numeric muted">{r.cost != null ? '$' + r.cost.toFixed(5) : '-'}</td>
                   <td className="numeric muted">{r.duration_ms != null ? (r.duration_ms / 1000).toFixed(1) + 's' : '-'}</td>
                   <td className="muted">{r.created_at?.slice(0, 16) ?? '-'}</td>
+                  {repeatAction && (
+                    <td>
+                      <button type="button" className="queueRetryBtn" disabled={repeatAction.disabled} onClick={() => repeatAction.onRepeat(r.id)}>
+                        Repeat
+                      </button>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>

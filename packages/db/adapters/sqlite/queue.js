@@ -96,8 +96,15 @@ export function completeAttempt(db, id, claimToken, result) {
       UPDATE runs
       SET status = 'pending'
       WHERE status = 'waiting'
-        AND (run_id, target_id, attempt) = (
-          SELECT run_id, target_id, attempt + 1 FROM runs WHERE id = ?
+        AND id = (
+          SELECT next.id
+          FROM runs AS completed
+          JOIN runs AS next
+            ON next.run_id = completed.run_id AND next.target_type = completed.target_type
+            AND next.target_id = completed.target_id AND next.attempt > completed.attempt
+          WHERE completed.id = ?
+          ORDER BY next.attempt
+          LIMIT 1
         )
     `).run(id);
 
@@ -134,12 +141,14 @@ function toPlain(row) {
   return row ? { ...row } : row;
 }
 
-export function getRunQueue(db) {
+export function getRunQueue(db, runId) {
+  const filter = runId === undefined ? '' : 'AND run_id = ?';
+  const params = runId === undefined ? [] : [runId];
   const summaries = db.prepare(`
     SELECT * FROM runs_summary
-    WHERE status != 'done'
+    WHERE status != 'done' ${filter}
     ORDER BY started_at DESC, run_id DESC
-  `).all().map(toPlain);
+  `).all(...params).map(toPlain);
   if (summaries.length === 0) return [];
   const attemptsStmt = db.prepare(`
     SELECT * FROM runs WHERE run_id = ? ORDER BY CAST(target_id AS REAL), attempt
@@ -216,6 +225,36 @@ export function resumeRun(db, runId) {
     WHERE run_id = ? AND status = 'paused'
   `).run(runId);
   return changes;
+}
+
+export function repeatCompletedAttempt(db, attempt) {
+  const target = [attempt.run_id, attempt.target_type, attempt.target_id];
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const selected = db.prepare("SELECT id FROM runs WHERE id = ? AND status = 'done'").get(attempt.id);
+    const running = db.prepare(`
+      SELECT id FROM runs WHERE run_id = ? AND target_type = ? AND target_id = ? AND status = 'running' LIMIT 1
+    `).get(...target);
+    if (!selected || running) {
+      db.exec('ROLLBACK');
+      return 0;
+    }
+
+    const { changes } = db.prepare(`
+      UPDATE runs
+      SET status = CASE WHEN id = ? THEN 'pending' ELSE 'waiting' END,
+          match = NULL, score = NULL, code = NULL, code_length = NULL,
+          tokens_used = NULL, cost = NULL, duration_ms = NULL, finished_at = NULL,
+          prompt_text = NULL, error_message = NULL, paused_from = NULL,
+          claim_token = NULL, claimed_at = NULL, enqueued_at = datetime('now')
+      WHERE run_id = ? AND target_type = ? AND target_id = ? AND attempt >= ?
+    `).run(attempt.id, ...target, attempt.attempt);
+    db.exec('COMMIT');
+    return changes;
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
 }
 
 export function retryAttempt(db, id) {

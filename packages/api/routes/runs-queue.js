@@ -2,11 +2,14 @@
 // Dependency-injected so tests can wire an in-memory DB + no-op job runner.
 
 import express from 'express';
+import { randomUUID } from 'node:crypto';
 
 export function createRunsQueueRouter({
   getRunQueue,
   getRunHistory,
   retryAttempt,
+  repeatCompletedAttempt,
+  onAttemptsReset,
   resetErrors,
   resumeRun,
   hasRunPendingWork, // (runId) => boolean — run has pending/waiting/running rows
@@ -46,6 +49,28 @@ export function createRunsQueueRouter({
     const ok = retryAttempt(id);
     if (!ok) return res.status(409).json({ error: 'attempt is not in error state' });
     res.json({ retried: true });
+  });
+
+  router.post('/attempts/:id/repeat', (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      return res.status(400).json({ error: 'invalid attempt id' });
+    }
+    const attempt = getAttemptById(id);
+    if (!attempt) return res.status(404).json({ error: 'attempt not found' });
+    if (attempt.status !== 'done') return res.status(409).json({ error: 'only completed attempts can be repeated' });
+    const count = repeatCompletedAttempt(attempt);
+    if (!count) return res.status(409).json({ error: 'target is running or the attempt is no longer available to repeat' });
+    const runId = attempt.run_id;
+    const repeatId = randomUUID();
+    const [queueRun] = getRunQueue(runId);
+    const resetAttemptIds = queueRun.attempts
+      .filter(row => row.target_type === attempt.target_type && row.target_id === attempt.target_id && row.attempt >= attempt.attempt)
+      .map(row => row.id);
+    if (!isJobActive?.(runId)) startResumedRun(runId, 1);
+    queueRun.worker_active = Boolean(isJobActive?.(runId));
+    onAttemptsReset?.(runId, { type: 'attempts_reset', repeatId, targetId: attempt.target_id, attempt: attempt.attempt, count });
+    res.json({ runId, repeatId, count, queueRun, resetAttemptIds });
   });
 
   router.post('/:runId/reset-errors', (req, res) => {
