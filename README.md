@@ -162,7 +162,7 @@ Rules:
 1. The model receives the target image + canvas size + colors as context
 2. It generates an HTML/CSS solution (no JS, SVG, or external resources)
 3. The solution is rendered in headless Chromium at the exact canvas size (Quirks Mode)
-4. The render is pixel-diffed against the target using pixelmatch (threshold 0.01)
+4. The render is pixel-diffed against the target using pixelmatch (threshold 0.004, calibrated against the official cssbattle.dev scorer)
 5. A score is calculated from pixel match rate and code length
 
 ## Scoring

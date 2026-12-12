@@ -1,6 +1,6 @@
 # Project Status
 
-Last updated: 2026-12-06
+Last updated: 2026-12-12
 
 ## What's Done
 
@@ -8,7 +8,7 @@ Last updated: 2026-12-06
 - [x] Benchmark runner (`packages/runner/`) — model → render → score → DB
 - [x] Renderer (`packages/core/renderer.js`) — Puppeteer/Chromium, Quirks Mode; hardened launch (no launch race), browser ownership held by the process entrypoints (no per-run global shutdown), survives disconnect
 - [x] Renderer integration tests — concurrent launch, disconnect recovery, parallel render coverage
-- [x] Scorer (`packages/core/scorer.js`) — pixelmatch threshold 0.01, CSS Battle formula; `computeMatch()` for match %, `computeScore()` for the scoring math
+- [x] Scorer (`packages/core/scorer.js`) — pixelmatch threshold 0.004 (calibrated against the official cssbattle.dev scorer), CSS Battle formula; `computeMatch()` for match %, `computeScore()` for the scoring math
 - [x] SQLite adapter (`packages/db/`) — single `runs` table, acts as both attempt-log and persistent queue; uses Node 22's `node:sqlite`
 - [x] LLM adapters — OpenRouter, OpenAI, Anthropic (Claude), Ollama, LM Studio (all with AbortSignal support)
 - [x] Claude model aliases and standard API pricing for the models in Anthropic's model overview
