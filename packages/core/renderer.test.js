@@ -32,7 +32,7 @@ function createStubBrowser(version = 'HeadlessChrome/136.0.7103.93') {
         },
         async screenshot() {
           this.screenshotCalls++;
-          return Buffer.from(`render-${this.screenshotCalls}`);
+          return new Uint8Array([0, 137, 80, 78, 71, 0]).subarray(1, 5);
         },
         async close() {
           this.closeCalls++;
@@ -121,6 +121,7 @@ test('parallel renders share one browser instance until process shutdown closes 
   assert.equal(launches[0].newPageCalls, 2);
   assert.ok(Buffer.isBuffer(first));
   assert.ok(Buffer.isBuffer(second));
+  assert.deepEqual(first, Buffer.from([137, 80, 78, 71]));
   assert.equal(launches[0].closeCalls, 0);
 
   await closeBrowser();

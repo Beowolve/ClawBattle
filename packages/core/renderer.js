@@ -101,7 +101,8 @@ export async function render(code, { signal } = {}) {
     const work = (async () => {
       await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'light' }]);
       await page.setContent(code || '', { waitUntil: 'networkidle0' });
-      return page.screenshot({ clip: { x: 0, y: 0, width: WIDTH, height: HEIGHT } });
+      const png = await page.screenshot({ clip: { x: 0, y: 0, width: WIDTH, height: HEIGHT } });
+      return Buffer.from(png.buffer, png.byteOffset, png.byteLength);
     })();
 
     if (signal) {
