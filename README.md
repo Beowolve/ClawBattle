@@ -28,13 +28,13 @@ Target detail URLs can also be opened directly.
 
 ## Dependency maintenance
 
-Dependabot checks npm, GitHub Actions, and Docker weekly with a seven-day cooldown. It groups npm minor and patch updates by production and development dependencies, groups Action minor and patch updates, and combines matching Node image updates across the three Dockerfiles. Other major updates stay separate. GitHub security updates may arrive sooner.
+Dependabot checks npm, GitHub Actions, and Docker weekly with a seven-day cooldown. It groups minor and patch updates by ecosystem and keeps major updates separate. Docker updates for the same image stay together across Dockerfiles. Security updates for npm and GitHub Actions use separate groups and may arrive sooner. CI still enforces the seven-day minimum.
 
 CI checks the release date and commit of each external Action and the push date and digest of each Docker base before Node setup. It also checks every locked npm version before installation, including indirect and platform-specific dependencies. Require the `test` check in branch protection to enforce this on merges.
 
 Use npm 11.10 or newer for dependency updates. Run `npm install --package-lock-only --ignore-scripts` in the directory that owns the lockfile. The root and each package with a lockfile set a seven-day minimum release age in `.npmrc`. For existing lockfiles, run `node scripts/check-npm-release-age.js` from the repository root before installing. API, runner, and dashboard images install with `npm ci`. The API and runner both use the dependencies in `packages/core`.
 
-Use Node.js 26.14.0 LTS to match CI and Docker. Run `node scripts/check-infra-release-age.js` with the authenticated GitHub CLI to verify Action and image pins. If Docker Hub moves a tag, verify the replacement digest and its age before updating the pin. Check publication dates manually for the [Debian package snapshot](docker/debian-snapshot.sources) and review it regularly for Chromium and Debian security fixes. Keep pixelmatch on v7 until the scoring threshold and comparability with historical benchmarks have been evaluated against v8.
+Use Node.js 26.15.0 LTS to match CI and Docker. Run `node scripts/check-infra-release-age.js` with the authenticated GitHub CLI to verify Action and image pins. If Docker Hub moves a tag, verify the replacement digest and its age before updating the pin. Check publication dates manually for the [Debian package snapshot](docker/debian-snapshot.sources) and review it regularly for Chromium and Debian security fixes. Keep pixelmatch on v7 until the scoring threshold and comparability with historical benchmarks have been evaluated against v8.
 
 ## Running a Benchmark
 

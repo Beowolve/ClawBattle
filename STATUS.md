@@ -1,6 +1,6 @@
 # Project Status
 
-Last updated: 2026-12-12
+Last updated: 2027-01-01
 
 ## What's Done
 
@@ -84,9 +84,9 @@ Last updated: 2026-12-12
 - [x] Persistent DB-backed attempt queue — one row per `(run_id, target_id, attempt)` with status `waiting | pending | running | done | error | paused`; survives process restarts, `runs_summary` view aggregates per-run status
 - [x] localStorage persistence for active run IDs + mount reconnect via `GET /api/runs/active`
 - [x] Public dashboard mode — `VITE_PUBLIC_MODE=true` builds a read-only variant (Leaderboard/Targets/Insights only, no delete buttons, data fetched from Supabase via anon key)
-- [x] CI verifies the seven-day minimum age of Action releases, Docker base images, and locked npm versions before dependency installation. CI and Docker use Node.js 26.14.0 LTS. Releases and public dashboard deployments require passing lint, tests, and the dashboard build.
+- [x] CI verifies the seven-day minimum age of Action releases, Docker base images, and locked npm versions before dependency installation. CI and Docker use Node.js 26.15.0 LTS. Releases and public dashboard deployments require passing lint, tests, and the dashboard build.
 - [x] `npm run lint` checks JavaScript, JSX, and React Hook dependencies with ESLint.
-- [x] Dependabot checks weekly with a seven-day cooldown, groups minor and patch updates for production npm packages, development tools and Actions, and groups matching Node image updates across Dockerfiles. Docker builds use pinned bases, lockfiles, and a dated Debian package snapshot.
+- [x] Dependabot checks weekly with a seven-day cooldown and groups minor and patch updates by ecosystem. npm and GitHub Actions have separate security groups. Dependabot pull requests run CI without a duplicate push run. Docker builds use pinned bases, lockfiles, and a dated Debian package snapshot.
 - [x] npm projects set a seven-day minimum release age when resolving dependencies locally with npm 11.10 or newer.
 
 ### Baselines
