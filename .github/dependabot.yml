@@ -11,11 +11,13 @@ updates:
     cooldown:
       default-days: 7
     groups:
-      npm-production:
-        dependency-type: production
+      npm:
+        applies-to: version-updates
+        patterns: ["*"]
         update-types: [minor, patch]
-      npm-development:
-        dependency-type: development
+      npm-security:
+        applies-to: security-updates
+        patterns: ["*"]
         update-types: [minor, patch]
     ignore:
       # Pixelmatch 8 changes the color-distance metric used for scoring.
@@ -24,20 +26,21 @@ updates:
 
   - package-ecosystem: github-actions
     directory: /
-    groups:
-      github-actions:
-        patterns: ["*"]
-        update-types: [minor, patch]
     schedule:
       interval: weekly
     cooldown:
       default-days: 7
+    groups:
+      github-actions:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: [minor, patch]
+      github-actions-security:
+        applies-to: security-updates
+        patterns: ["*"]
+        update-types: [minor, patch]
 
   - package-ecosystem: docker
-    groups:
-      docker-node:
-        patterns: ["node"]
-        group-by: dependency-name
     directories:
       - /packages/api
       - /packages/runner
@@ -46,3 +49,14 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    # Dependabot supports version updates only for Docker images.
+    groups:
+      docker:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: [minor, patch]
+      # For majors and digest-only changes, keep one PR per image across Dockerfiles.
+      docker-by-image:
+        applies-to: version-updates
+        patterns: ["*"]
+        group-by: dependency-name
