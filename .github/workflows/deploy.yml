@@ -2,8 +2,8 @@ name: Deploy Public Dashboard
 
 on:
   push:
-    branches:
-      - '**'
+    branches-ignore:
+      - 'dependabot/**'
     tags:
       - 'v*.*.*'
   pull_request:
